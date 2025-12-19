@@ -1,0 +1,16 @@
+{
+  "name": "bim-fcs-app",
+  "version": "1.0.0",
+  "description": "BIM-FCS - Formation Conseils Sécurité Application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.17.1"
+  },
+  "keywords": ["bim", "formation", "securite", "qualiopi", "bpf"],
+  "author": "BIM-FCS",
+  "license": "ISC"
+}

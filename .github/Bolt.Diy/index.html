@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DATA-DEV.FR - Plateforme de Gestion des Formations</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar { transition: width 0.3s ease; }
+        .menu-item:hover { background: rgba(59, 130, 246, 0.1); }
+        .menu-item.active { background: rgba(59, 130, 246, 0.15); border-left: 3px solid #3B82F6; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .criterion-card { transition: all 0.3s ease; }
+        .criterion-card:hover { transform: scale(1.01); }
+        .progress-bar { transition: width 0.5s ease; }
+        .submenu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+        .submenu.open { max-height: 500px; }
+        .modal { transition: opacity 0.3s ease; }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .indicator-item { transition: background 0.2s ease; }
+        .indicator-item:hover { background: #f3f4f6; }
+        .multi-select-dropdown { position: relative; }
+        .multi-select-options { max-height: 200px; overflow-y: auto; }
+        .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #dbeafe; color: #1d4ed8; border-radius: 9999px; font-size: 12px; margin: 2px; }
+        .tag button { background: none; border: none; cursor: pointer; color: #1d4ed8; }
+        .tag button:hover { color: #1e40af; }
+        .calendar-day { min-height: 80px; }
+        .calendar-day:hover { background: #f0f9ff; }
+        .event-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-bottom: 2px; }
+        .bpf-section { transition: all 0.3s ease; }
+        .bpf-section:hover { border-color: #3b82f6; }
+        .alert-card { transition: all 0.3s ease; }
+        .alert-card:hover { transform: translateX(5px); }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <aside class="sidebar w-72 bg-gradient-to-b from-slate-900 to-slate-800 text-white flex flex-col">
+            <div class="p-5 border-b border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-teal-400 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-graduation-cap text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg">DATA-DEV.FR</h1>
+                        <p class="text-xs text-slate-400">Gestion des Formations</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="flex-1 p-4 overflow-y-auto">
+                <div class="space-y-1">
+                    <a href="#" onclick="showSection('dashboard'); return false;" class="menu-item active flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-dashboard">
+                        <i class="fas fa-th-large w-5"></i>
+                        <span>Tableau de bord</span>
+                    </a>
+                    
+                    <div class="relative">
+                        <a href="#" onclick="toggleSubmenu('qualiopi-sub'); showSection('qualiopi'); return false;" class="menu-item flex items-center justify-between px-4 py-3 rounded-lg text-sm" id="menu-qualiopi">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-clipboard-check w-5"></i>
+                                <span>Dossier Qualiopi</span>
+                            </div>
+                            <span class="bg-slate-600 text-xs px-2 py-0.5 rounded-full">7</span>
+                        </a>
+                        <div class="submenu pl-12 space-y-1" id="qualiopi-sub">
+                            <a href="#" onclick="showCriterion(1); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 1</a>
+                            <a href="#" onclick="showCriterion(2); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 2</a>
+                            <a href="#" onclick="showCriterion(3); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 3</a>
+                            <a href="#" onclick="showCriterion(4); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 4</a>
+                            <a href="#" onclick="showCriterion(5); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 5</a>
+                            <a href="#" onclick="showCriterion(6); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 6</a>
+                            <a href="#" onclick="showCriterion(7); return false;" class="block py-2 text-sm text-slate-300 hover:text-white">Critère 7</a>
+                        </div>
+                    </div>
+                    
+                    <a href="#" onclick="showSection('bpf'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-bpf">
+                        <i class="fas fa-file-invoice w-5"></i>
+                        <span>BPF</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('habilitations'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-habilitations">
+                        <i class="fas fa-award w-5"></i>
+                        <span>Habilitations</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('formations'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-formations">
+                        <i class="fas fa-book-open w-5"></i>
+                        <span>Formations</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('stagiaires'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-stagiaires">
+                        <i class="fas fa-users w-5"></i>
+                        <span>Stagiaires</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('planning'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-planning">
+                        <i class="fas fa-calendar-alt w-5"></i>
+                        <span>Planning</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('documents'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-documents">
+                        <i class="fas fa-folder-open w-5"></i>
+                        <span>Documents</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('statistiques'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-statistiques">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Statistiques</span>
+                    </a>
+                    
+                    <a href="#" onclick="showSection('parametres'); return false;" class="menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm" id="menu-parametres">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Paramètres</span>
+                    </a>
+                </div>
+            </nav>
+            
+            <div class="p-4 border-t border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium" id="sidebar-user-name">Admin DATA-DEV</p>
+                        <p class="text-xs text-slate-400" id="sidebar-user-role">Administrateur</p>
+                    </div>
+                    <button onclick="logout()" class="text-slate-400 hover:text-white" title="Déconnexion">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <header class="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between sticky top-0 z-10">
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800" id="page-title">Tableau de bord</h2>
+                    <p class="text-sm text-gray-500" id="page-subtitle">Vue d'ensemble</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button class="relative p-2 text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-bell text-lg"></i>
+                        <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+                    <button onclick="openModal('document-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        Nouveau document
+                    </button>
+                    <button onclick="openModal('login-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2" id="login-btn">
+                        <i class="fas fa-user"></i>
+                        Connexion
+                    </button>
+                    <button onclick="openModal('admin-modal')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                        <i class="fas fa-user-shield"></i>
+                        Admin
+                    </button>
+                </div>
+            </header>
+            
+            <div class="p-8">
+                <!-- Dashboard Section -->
+                <section id="section-dashboard" class="fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-xl p-6 shadow-sm card-hover cursor-pointer" onclick="showSection('formations')">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-book text-blue-600 text-xl"></i>
+                                </div>
+                                <span class="text-green-500 text-sm font-medium">+12%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">7</h3>
+                            <p class="text-gray-500 text-sm">Formations actives</p>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-sm card-hover cursor-pointer" onclick="showSection('stagiaires')">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-users text-green-600 text-xl"></i>
+                                </div>
+                                <span class="text-green-500 text-sm font-medium">+8%</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800" id="stagiaires-count">0</h3>
+                            <p class="text-gray-500 text-sm">Stagiaires inscrits</p>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-sm card-hover cursor-pointer" onclick="showSection('qualiopi')">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-clipboard-check text-purple-600 text-xl"></i>
+                                </div>
+                                <span class="text-yellow-500 text-sm font-medium">5/7</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">71%</h3>
+                            <p class="text-gray-500 text-sm">Conformité Qualiopi</p>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-sm card-hover cursor-pointer" onclick="showSection('habilitations')">
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-award text-orange-600 text-xl"></i>
+                                </div>
+                                <span class="text-green-500 text-sm font-medium">Actif</span>
+                            </div>
+                            <h3 class="text-2xl font-bold text-gray-800">4</h3>
+                            <p class="text-gray-500 text-sm">Habilitations</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white rounded-xl p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-gray-800">Conformité Qualiopi</h3>
+                                <button onclick="showSection('qualiopi')" class="text-blue-600 text-sm hover:underline">Voir</button>
+                            </div>
+                            <div class="mb-4">
+                                <div class="flex justify-between text-sm mb-2">
+                                    <span class="text-gray-600">Progression</span>
+                                    <span class="font-medium">5/7 critères</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-3">
+                                    <div class="progress-bar bg-gradient-to-r from-blue-500 to-teal-400 h-3 rounded-full" style="width: 71%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-gray-800">BPF 2024</h3>
+                                <button onclick="showSection('bpf')" class="text-blue-600 text-sm hover:underline">Accéder</button>
+                            </div>
+                            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-clock text-yellow-600"></i>
+                                    <span class="text-sm text-yellow-800">Date limite: 30 Avril 2025</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-semibold text-gray-800">Alertes</h3>
+                                <button onclick="showSection('parametres')" class="text-blue-600 text-sm hover:underline">Config</button>
+                            </div>
+                            <div id="dashboard-alerts" class="space-y-2"></div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Stagiaires Section -->
+                <section id="section-stagiaires" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Gestion des Stagiaires</h3>
+                            <p class="text-sm text-gray-500">Liste des candidats inscrits aux formations</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="exportStagiairesPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-file-pdf"></i>
+                                Exporter PDF
+                            </button>
+                            <button onclick="openModal('stagiaire-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-plus"></i>
+                                Ajouter un stagiaire
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-gray-100 flex items-center gap-4">
+                            <div class="flex-1">
+                                <input type="text" id="search-stagiaire" placeholder="Rechercher un stagiaire..." class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500" onkeyup="filterStagiaires()">
+                            </div>
+                            <select id="filter-formation" class="border border-gray-300 rounded-lg px-4 py-2" onchange="filterStagiaires()">
+                                <option value="">Toutes les formations</option>
+                                <option value="SST">SST</option>
+                                <option value="SSIAP 1">SSIAP 1</option>
+                                <option value="SSIAP 2">SSIAP 2</option>
+                                <option value="SSIAP 3">SSIAP 3</option>
+                                <option value="Revit">Revit-Autodesk</option>
+                                <option value="BIM">BIM-Manager</option>
+                                <option value="Manager">Manager Travaux</option>
+                            </select>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Prénom</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date de naissance</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Formation</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stagiaires-table" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                        <div id="no-stagiaires" class="hidden p-8 text-center text-gray-500">
+                            <i class="fas fa-users text-4xl mb-4 text-gray-300"></i>
+                            <p>Aucun stagiaire enregistré</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Planning Section -->
+                <section id="section-planning" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Planning des Formations</h3>
+                            <p class="text-sm text-gray-500">Calendrier des sessions</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="exportPlanningPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-file-pdf"></i>
+                                Exporter PDF
+                            </button>
+                            <button onclick="openModal('session-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-plus"></i>
+                                Ajouter une session
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <button onclick="changeMonth(-1)" class="p-2 hover:bg-gray-100 rounded-lg">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <h4 class="text-lg font-semibold" id="current-month"></h4>
+                            <button onclick="changeMonth(1)" class="p-2 hover:bg-gray-100 rounded-lg">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-7 gap-1 mb-2">
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Lun</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Mar</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Mer</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Jeu</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Ven</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Sam</div>
+                            <div class="text-center text-sm font-medium text-gray-500 py-2">Dim</div>
+                        </div>
+                        <div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
+                    </div>
+                    
+                    <div class="mt-6 bg-white rounded-xl shadow-sm p-6">
+                        <h4 class="font-semibold text-gray-800 mb-4">Sessions à venir</h4>
+                        <div id="upcoming-sessions" class="space-y-3"></div>
+                    </div>
+                </section>
+                
+                <!-- Documents Section -->
+                <section id="section-documents" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Gestion Documentaire</h3>
+                            <p class="text-sm text-gray-500">Historique et gestion des documents</p>
+                        </div>
+                        <button onclick="openModal('document-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            Ajouter un document
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-4 border-b border-gray-100 flex items-center gap-4">
+                            <select id="filter-doc-type" class="border border-gray-300 rounded-lg px-4 py-2" onchange="filterDocuments()">
+                                <option value="">Tous les types</option>
+                                <option value="preuve">Preuve</option>
+                                <option value="procedure">Procédure</option>
+                                <option value="formulaire">Formulaire</option>
+                                <option value="attestation">Attestation</option>
+                            </select>
+                            <select id="filter-doc-formation" class="border border-gray-300 rounded-lg px-4 py-2" onchange="filterDocuments()">
+                                <option value="">Toutes les formations</option>
+                                <option value="SST">SST</option>
+                                <option value="SSIAP">SSIAP</option>
+                                <option value="BIM">BIM</option>
+                                <option value="Manager">Manager</option>
+                            </select>
+                        </div>
+                        <div id="documents-list" class="divide-y divide-gray-100"></div>
+                        <div id="no-documents" class="hidden p-8 text-center text-gray-500">
+                            <i class="fas fa-folder-open text-4xl mb-4 text-gray-300"></i>
+                            <p>Aucun document enregistré</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Paramètres Section -->
+                <section id="section-parametres" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Paramètres & Alertes</h3>
+                            <p class="text-sm text-gray-500">Configuration des rappels et dates clés</p>
+                        </div>
+                        <button onclick="openModal('alert-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            Nouvelle alerte
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h4 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="fas fa-bell text-yellow-500"></i>
+                                Alertes actives
+                            </h4>
+                            <div id="alerts-list" class="space-y-3"></div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h4 class="font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                                <i class="fas fa-calendar-check text-blue-500"></i>
+                                Dates clés
+                            </h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                    <div>
+                                        <p class="font-medium text-red-800">BPF 2024</p>
+                                        <p class="text-sm text-red-600">Date limite de soumission</p>
+                                    </div>
+                                    <span class="text-red-700 font-semibold">30/04/2025</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                    <div>
+                                        <p class="font-medium text-yellow-800">Certification Qualiopi</p>
+                                        <p class="text-sm text-yellow-600">Renouvellement</p>
+                                    </div>
+                                    <span class="text-yellow-700 font-semibold">20/03/2025</span>
+                                </div>
+                                <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                                    <div>
+                                        <p class="font-medium text-orange-800">Accord SST</p>
+                                        <p class="text-sm text-orange-600">Expiration</p>
+                                    </div>
+                                    <span class="text-orange-700 font-semibold">01/09/2025</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- BPF Section -->
+                <section id="section-bpf" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Bilan Pédagogique et Financier (BPF)</h3>
+                            <p class="text-sm text-gray-500">Déclaration annuelle obligatoire</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="saveBPFData()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-save"></i>
+                                Sauvegarder
+                            </button>
+                            <button onclick="exportBPFPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-file-pdf"></i>
+                                Télécharger PDF
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-blue-50 to-teal-50 rounded-xl p-6 mb-6">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 bg-white rounded-xl shadow-sm flex items-center justify-center">
+                                    <i class="fas fa-file-invoice text-blue-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">BPF Année 2024</h4>
+                                    <p class="text-sm text-gray-600">Période: 01/01/2024 - 31/12/2024</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm font-medium">En préparation</span>
+                                <p class="text-sm text-gray-500 mt-2">Date limite: <span class="font-semibold text-red-600">30 Avril 2025</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Section A - Identification -->
+                        <div class="bpf-section bg-white rounded-xl shadow-sm p-6 border-2 border-transparent hover:border-blue-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <span class="font-bold text-blue-600">A</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium">Identification de l'organisme</h5>
+                                    <span class="text-xs text-gray-500" id="bpf-a-status">À compléter</span>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Raison sociale</label>
+                                    <input type="text" id="bpf-raison-sociale" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Nom de l'organisme">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">SIRET</label>
+                                    <input type="text" id="bpf-siret" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="14 chiffres">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Adresse</label>
+                                    <input type="text" id="bpf-adresse" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Adresse complète">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">N° déclaration d'activité</label>
+                                    <input type="text" id="bpf-nda" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="Numéro NDA">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section B - Bilan financier -->
+                        <div class="bpf-section bg-white rounded-xl shadow-sm p-6 border-2 border-transparent hover:border-purple-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <span class="font-bold text-purple-600">B</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium">Bilan financier</h5>
+                                    <span class="text-xs text-gray-500" id="bpf-b-status">À compléter</span>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Chiffre d'affaires formation (€)</label>
+                                    <input type="number" id="bpf-ca" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Entreprises (€)</label>
+                                    <input type="number" id="bpf-entreprises" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">OPCO (€)</label>
+                                    <input type="number" id="bpf-opco" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Particuliers (€)</label>
+                                    <input type="number" id="bpf-particuliers" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section C - Bilan pédagogique -->
+                        <div class="bpf-section bg-white rounded-xl shadow-sm p-6 border-2 border-transparent hover:border-green-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <span class="font-bold text-green-600">C</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium">Bilan pédagogique</h5>
+                                    <span class="text-xs text-gray-500" id="bpf-c-status">À compléter</span>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Nombre de stagiaires</label>
+                                    <input type="number" id="bpf-nb-stagiaires" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Heures de formation dispensées</label>
+                                    <input type="number" id="bpf-heures" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Nombre de sessions</label>
+                                    <input type="number" id="bpf-sessions" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Section D - Moyens humains -->
+                        <div class="bpf-section bg-white rounded-xl shadow-sm p-6 border-2 border-transparent hover:border-orange-200">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                                    <span class="font-bold text-orange-600">D</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-medium">Moyens humains</h5>
+                                    <span class="text-xs text-gray-500" id="bpf-d-status">À compléter</span>
+                                </div>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Formateurs salariés</label>
+                                    <input type="number" id="bpf-formateurs-salaries" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Formateurs externes</label>
+                                    <input type="number" id="bpf-formateurs-externes" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Personnel administratif</label>
+                                    <input type="number" id="bpf-admin" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 p-4 bg-gray-50 rounded-xl">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium">Progression du BPF</span>
+                            <span class="text-sm text-blue-600 font-semibold" id="bpf-progress-text">0%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full" style="width: 0%" id="bpf-progress-bar"></div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Qualiopi Section -->
+                <section id="section-qualiopi" class="hidden fade-in">
+                    <div class="bg-white rounded-xl p-6 shadow-sm mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800">Suivi de conformité aux 7 critères</h3>
+                                <p class="text-sm text-gray-500">Référentiel National Qualité - Qualiopi</p>
+                            </div>
+                            <div class="flex gap-3">
+                                <button onclick="exportQualiopiPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                    <i class="fas fa-file-pdf"></i>
+                                    Exporter PDF
+                                </button>
+                                <button onclick="openModal('document-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                    <i class="fas fa-plus"></i>
+                                    Ajouter document
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-xl p-4 mb-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="font-medium">Progression globale</span>
+                                <span class="text-lg font-bold text-blue-600">5/7 critères conformes</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4">
+                                <div class="progress-bar bg-gradient-to-r from-green-500 to-teal-400 h-4 rounded-full" style="width: 71%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4" id="criteria-container"></div>
+                </section>
+                
+                <!-- Habilitations Section -->
+                <section id="section-habilitations" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Habilitations et Agréments</h3>
+                            <p class="text-sm text-gray-500">Certifications et autorisations</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="exportHabilitationsPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-file-pdf"></i>
+                                Exporter PDF
+                            </button>
+                            <button onclick="openModal('habilitation-modal')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-plus"></i>
+                                Ajouter
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="habilitations-grid"></div>
+                </section>
+                
+                <!-- Formations Section -->
+                <section id="section-formations" class="hidden fade-in">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">Catalogue des Formations</h3>
+                            <p class="text-sm text-gray-500">7 formations disponibles</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="exportFormationsPDF()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-file-pdf"></i>
+                                Exporter PDF
+                            </button>
+                            <button onclick="openModal('formation-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2">
+                                <i class="fas fa-plus"></i>
+                                Nouvelle formation
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="formations-grid"></div>
+                </section>
+                
+                <!-- Statistiques Section -->
+                <section id="section-statistiques" class="hidden fade-in">
+                    <div class="bg-white rounded-xl p-6 shadow-sm">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques et Rapports</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-blue-50 rounded-xl p-6 text-center">
+                                <div class="text-3xl font-bold text-blue-600" id="stat-formations">7</div>
+                                <p class="text-gray-600">Formations</p>
+                            </div>
+                            <div class="bg-green-50 rounded-xl p-6 text-center">
+                                <div class="text-3xl font-bold text-green-600" id="stat-stagiaires">0</div>
+                                <p class="text-gray-600">Stagiaires</p>
+                            </div>
+                            <div class="bg-purple-50 rounded-xl p-6 text-center">
+                                <div class="text-3xl font-bold text-purple-600" id="stat-sessions">0</div>
+                                <p class="text-gray-600">Sessions</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Formation Detail Section -->
+                <section id="section-formation-detail" class="hidden fade-in">
+                    <div id="formation-detail-content"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Stagiaire Modal -->
+    <div id="stagiaire-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Ajouter un stagiaire</h3>
+                    <button onclick="closeModal('stagiaire-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                        <input type="text" id="stag-nom" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                        <input type="text" id="stag-prenom" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date de naissance</label>
+                    <input type="date" id="stag-dob" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="stag-email" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Téléphone</label>
+                    <input type="tel" id="stag-tel" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Formation</label>
+                    <select id="stag-formation" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="SST">SST - Sauveteur Secouriste du Travail</option>
+                        <option value="SSIAP 1">SSIAP 1 - Agent de Sécurité Incendie</option>
+                        <option value="SSIAP 2">SSIAP 2 - Chef d'Équipe</option>
+                        <option value="SSIAP 3">SSIAP 3 - Chef de Service</option>
+                        <option value="Revit">Revit-Autodesk</option>
+                        <option value="BIM">BIM-Manager</option>
+                        <option value="Manager">Manager Travaux et Études</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeModal('stagiaire-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                <button onclick="saveStagiaire()" class="px-4 py-2 text-white bg-teal-600 hover:bg-teal-700 rounded-lg font-medium">Ajouter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Session Modal -->
+    <div id="session-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Ajouter une session</h3>
+                    <button onclick="closeModal('session-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Formation</label>
+                    <select id="sess-formation" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="SST">SST</option>
+                        <option value="SSIAP 1">SSIAP 1</option>
+                        <option value="SSIAP 2">SSIAP 2</option>
+                        <option value="SSIAP 3">SSIAP 3</option>
+                        <option value="Revit">Revit-Autodesk</option>
+                        <option value="BIM">BIM-Manager</option>
+                        <option value="Manager">Manager Travaux</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date début</label>
+                        <input type="date" id="sess-start" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date fin</label>
+                        <input type="date" id="sess-end" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Places disponibles</label>
+                    <input type="number" id="sess-places" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" value="12">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Lieu</label>
+                    <input type="text" id="sess-lieu" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Adresse ou en ligne">
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeModal('session-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                <button onclick="saveSession()" class="px-4 py-2 text-white bg-teal-600 hover:bg-teal-700 rounded-lg font-medium">Ajouter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Nouvelle alerte</h3>
+                    <button onclick="closeModal('alert-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Titre</label>
+                    <input type="text" id="alert-title" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Ex: Renouvellement Qualiopi">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <select id="alert-type" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="bpf">BPF</option>
+                        <option value="qualiopi">Qualiopi</option>
+                        <option value="habilitation">Habilitation</option>
+                        <option value="formation">Formation</option>
+                        <option value="autre">Autre</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date d'échéance</label>
+                    <input type="date" id="alert-date" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="alert-desc" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2.5"></textarea>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeModal('alert-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                <button onclick="saveAlert()" class="px-4 py-2 text-white bg-teal-600 hover:bg-teal-700 rounded-lg font-medium">Ajouter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Document Modal -->
+    <div id="document-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Nouveau document</h3>
+                    <button onclick="closeModal('document-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Critère Qualiopi</label>
+                    <select id="doc-criterion" onchange="updateIndicators()" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="1">Critère 1: Informations sur l'offre</option>
+                        <option value="2">Critère 2: Conditions d'accès</option>
+                        <option value="3">Critère 3: Moyens pédagogiques</option>
+                        <option value="4">Critère 4: Compétences formateurs</option>
+                        <option value="5">Critère 5: Suivi et résultats</option>
+                        <option value="6">Critère 6: Investissement</option>
+                        <option value="7">Critère 7: Appréciations</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Indicateurs</label>
+                    <div id="selected-indicators" class="min-h-[40px] border border-gray-300 rounded-lg p-2 mb-2 flex flex-wrap gap-1">
+                        <span class="text-gray-400 text-sm">Cliquez pour sélectionner...</span>
+                    </div>
+                    <div id="indicators-options" class="border border-gray-300 rounded-lg multi-select-options hidden"></div>
+                    <button type="button" onclick="toggleIndicatorsList()" class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg text-sm text-gray-600 flex items-center justify-between">
+                        <span>Afficher/Masquer options</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <select id="doc-type" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="preuve">Preuve</option>
+                        <option value="procedure">Procédure</option>
+                        <option value="formulaire">Formulaire</option>
+                        <option value="attestation">Attestation</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Formation associée</label>
+                    <select id="doc-formation" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                        <option value="">Aucune</option>
+                        <option value="SST">SST</option>
+                        <option value="SSIAP">SSIAP</option>
+                        <option value="BIM">BIM</option>
+                        <option value="Manager">Manager</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nom du document</label>
+                    <input type="text" id="doc-name" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="doc-description" rows="2" class="w-full border border-gray-300 rounded-lg px-4 py-2.5"></textarea>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-between gap-3">
+                <button onclick="generateDocPDF()" class="px-4 py-2 text-white bg-green-600 hover:bg-green-700 rounded-lg font-medium flex items-center gap-2">
+                    <i class="fas fa-file-pdf"></i>
+                    Générer PDF
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="closeModal('document-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                    <button onclick="saveDocument()" class="px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium">Ajouter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Connexion / Inscription</h3>
+                    <button onclick="closeModal('login-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="flex border-b border-gray-200">
+                <button onclick="switchLoginTab('login')" id="tab-login" class="flex-1 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600">Connexion</button>
+                <button onclick="switchLoginTab('signup')" id="tab-signup" class="flex-1 py-3 text-sm font-medium text-gray-500">Inscription</button>
+            </div>
+            <div id="form-login" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="login-email" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="votre@email.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                    <input type="password" id="login-password" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium">Se connecter</button>
+                <button onclick="loginWithGoogle()" class="w-full border border-gray-300 hover:bg-gray-50 text-gray-700 py-3 rounded-lg font-medium flex items-center justify-center gap-2">
+                    <i class="fab fa-google text-red-500"></i>
+                    Continuer avec Google
+                </button>
+            </div>
+            <div id="form-signup" class="p-6 space-y-4 hidden">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Prénom</label>
+                        <input type="text" id="signup-firstname" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Nom</label>
+                        <input type="text" id="signup-lastname" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="signup-email" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                    <input type="password" id="signup-password" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <button onclick="handleSignup()" class="w-full bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-lg font-medium">S'inscrire</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Admin Modal -->
+    <div id="admin-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Accès Administrateur</h3>
+                    <button onclick="closeModal('admin-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4">
+                    <div class="flex items-center gap-2 text-purple-700">
+                        <i class="fas fa-shield-alt"></i>
+                        <span class="font-medium">Zone sécurisée</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Identifiant</label>
+                    <input type="text" id="admin-username" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="admin">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                    <input type="password" id="admin-password" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <button onclick="handleAdminLogin()" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-medium">Accéder</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Habilitation Modal -->
+    <div id="habilitation-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Nouvelle habilitation</h3>
+                    <button onclick="closeModal('habilitation-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <input type="text" id="hab-type" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Ex: Agrément SSIAP">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Autorité</label>
+                    <input type="text" id="hab-authority" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Ex: Préfecture">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Numéro</label>
+                    <input type="text" id="hab-number" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date délivrance</label>
+                        <input type="date" id="hab-start" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date expiration</label>
+                        <input type="date" id="hab-end" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeModal('habilitation-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                <button onclick="saveHabilitation()" class="px-4 py-2 text-white bg-teal-600 hover:bg-teal-700 rounded-lg font-medium">Ajouter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Formation Modal -->
+    <div id="formation-modal" class="modal fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 fade-in">
+            <div class="p-6 border-b border-gray-100">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Nouvelle formation</h3>
+                    <button onclick="closeModal('formation-modal')" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Titre</label>
+                    <input type="text" id="form-title" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Catégorie</label>
+                    <input type="text" id="form-category" class="w-full border border-gray-300 rounded-lg px-4 py-2.5">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Durée</label>
+                        <input type="text" id="form-duration" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Ex: 14 heures">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Prix</label>
+                        <input type="text" id="form-price" class="w-full border border-gray-300 rounded-lg px-4 py-2.5" placeholder="Ex: 350€">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="form-description" rows="3" class="w-full border border-gray-300 rounded-lg px-4 py-2.5"></textarea>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 flex justify-end gap-3">
+                <button onclick="closeModal('formation-modal')" class="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium">Annuler</button>
+                <button onclick="saveFormation()" class="px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg font-medium">Ajouter</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg hidden fade-in flex items-center gap-2">
+        <i class="fas fa-check-circle"></i>
+        <span id="toast-message">Succès</span>
+    </div>
+
+    <script>
+        // Data stores
+        let stagiaires = JSON.parse(localStorage.getItem('stagiaires')) || [];
+        let sessions = JSON.parse(localStorage.getItem('sessions')) || [];
+        let documents = JSON.parse(localStorage.getItem('documents')) || [];
+        let alerts = JSON.parse(localStorage.getItem('alerts')) || [];
+        let bpfData = JSON.parse(localStorage.getItem('bpfData')) || {};
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let selectedIndicators = [];
+        let currentMonth = new Date();
+        
+        const indicatorsByCriterion = {
+            1: ['Communication sur l\'offre', 'Accessibilité des informations', 'Délais et modalités', 'Tarifs et financements', 'Mise à jour régulière'],
+            2: ['Prérequis définis', 'Délais d\'accès', 'Modalités d\'inscription', 'Positionnement'],
+            3: ['Programmes actualisés', 'Supports adaptés', 'Moyens techniques', 'Ressources documentaires', 'Équipements'],
+            4: ['CV formateurs', 'Expérience', 'Plan développement', 'Formation continue', 'Évaluation', 'Veille pédagogique'],
+            5: ['Émargement', 'Évaluations acquis', 'Satisfaction', 'Attestations'],
+            6: ['Amélioration continue', 'Réclamations', 'Veille réglementaire', 'Adaptation offre', 'Mesure satisfaction'],
+            7: ['Questionnaires', 'Analyse retours', 'Actions correctives', 'Communication résultats']
+        };
+        
+        const formations = {
+            sst: { title: 'SST', category: 'Secourisme', duration: '14h', price: '350€', icon: 'fa-first-aid', color: 'green', gradient: 'from-green-500 to-emerald-600', description: 'Sauveteur Secouriste du Travail' },
+            ssiap1: { title: 'SSIAP 1', category: 'Sécurité Incendie', duration: '70h', price: '950€', icon: 'fa-fire-extinguisher', color: 'red', gradient: 'from-red-500 to-orange-500', description: 'Agent de Sécurité Incendie' },
+            ssiap2: { title: 'SSIAP 2', category: 'Sécurité Incendie', duration: '70h', price: '1200€', icon: 'fa-user-shield', color: 'orange', gradient: 'from-orange-500 to-yellow-500', description: 'Chef d\'Équipe' },
+            ssiap3: { title: 'SSIAP 3', category: 'Sécurité Incendie', duration: '216h', price: '3500€', icon: 'fa-user-tie', color: 'purple', gradient: 'from-purple-500 to-pink-500', description: 'Chef de Service' },
+            revit: { title: 'Revit-Autodesk', category: 'BIM/CAO', duration: '35h', price: '1800€', icon: 'fa-drafting-compass', color: 'blue', gradient: 'from-blue-500 to-cyan-500', description: 'Modélisation 3D' },
+            bim: { title: 'BIM-Manager', category: 'BIM/Management', duration: '70h', price: '3200€', icon: 'fa-cubes', color: 'indigo', gradient: 'from-indigo-500 to-blue-600', description: 'Management BIM' },
+            manager: { title: 'Manager Travaux', category: 'Management', duration: '105h', price: '4500€', icon: 'fa-hard-hat', color: 'gray', gradient: 'from-slate-600 to-gray-700', description: 'Manager Travaux et Études', modules: [
+                { name: 'Études Techniques', items: ['Lecture de plans', 'Normes', 'Faisabilité', 'Synthèse', 'BIM', 'Cahier des charges'] },
+                { name: 'Gestion Documentaire', items: ['Classification', 'Procédures', 'Archivage', 'Versions', 'Livrables'] },
+                { name: 'Évaluation et Chiffrage', items: ['Métrés', 'Extrapolation', 'Décomposition coûts', 'Budget', 'Optimisation'] },
+                { name: 'Planification', items: ['Gantt', 'Séquencement', 'Ressources', 'Jalons', 'BIM 4D'] },
+                { name: 'Marchés et Appels d\'Offres', items: ['CCTP/DQE/BPU', 'Dossiers', 'Fournisseurs', 'Négociations', 'Attribution'] },
+                { name: 'Supervision des Travaux', items: ['Coordination', 'Avancement', 'Imprévus', 'Reporting', 'Qualité', 'Livraison'] },
+                { name: 'Prévention Sécurité', items: ['Risques', 'Obligations', 'Protocoles', 'Urgences', 'EPI', 'HSE/SPS'] }
+            ]}
+        };
+        
+        const habilitations = [
+            { type: 'Agrément SSIAP-1', ref: 'AGR-SSIAP1', authority: 'Préfecture', number: 'AGR-2023-00482', start: '15/06/2023', end: '15/06/2026', status: 'active', icon: 'fa-fire-extinguisher', color: 'red' },
+            { type: 'Déclaration d\'activité', ref: 'NDA', authority: 'Ministère du Travail', number: '84630635263', start: '10/01/2022', end: '10/01/2027', status: 'active', icon: 'fa-file-contract', color: 'blue' },
+            { type: 'Certification Qualiopi', ref: 'QUALIOPI', authority: 'COFRAC', number: 'QUAL-2024-12345', start: '20/03/2024', end: '20/03/2025', status: 'expiring', icon: 'fa-certificate', color: 'purple' },
+            { type: 'Accord SST', ref: 'AGR-SST', authority: 'INRS', number: 'SST-2023-00891', start: '01/09/2023', end: '01/09/2025', status: 'expiring', icon: 'fa-first-aid', color: 'green' }
+        ];
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            showSection('dashboard');
+            renderAll();
+            loadBPFData();
+            updateUserUI();
+            updateIndicators();
+        });
+        
+        function renderAll() {
+            renderStagiaires();
+            renderCalendar();
+            renderSessions();
+            renderDocuments();
+            renderAlerts();
+            renderFormations();
+            renderHabilitations();
+            renderQualiopi();
+            updateStats();
+        }
+        
+        // Navigation
+        function showSection(sectionId) {
+            document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+            const target = document.getElementById('section-' + sectionId);
+            if (target) target.classList.remove('hidden');
+            
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            const menu = document.getElementById('menu-' + sectionId);
+            if (menu) menu.classList.add('active');
+            
+            const titles = {
+                dashboard: ['Tableau de bord', 'Vue d\'ensemble'],
+                qualiopi: ['Dossier Qualiopi', '7 critères de qualité'],
+                bpf: ['BPF', 'Bilan Pédagogique et Financier'],
+                habilitations: ['Habilitations', 'Certifications et agréments'],
+                formations: ['Formations', 'Catalogue'],
+                stagiaires: ['Stagiaires', 'Gestion des candidats'],
+                planning: ['Planning', 'Calendrier des sessions'],
+                documents: ['Documents', 'Gestion documentaire'],
+                statistiques: ['Statistiques', 'Rapports et analyses'],
+                parametres: ['Paramètres', 'Configuration et alertes']
+            };
+            if (titles[sectionId]) {
+                document.getElementById('page-title').textContent = titles[sectionId][0];
+                document.getElementById('page-subtitle').textContent = titles[sectionId][1];
+            }
+        }
+        
+        function toggleSubmenu(id) {
+            const sub = document.getElementById(id);
+            sub.classList.toggle('open');
+        }
+        
+        // Modal functions
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        
+        document.querySelectorAll('.modal').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); });
+        });
+        
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.className = `fixed bottom-4 right-4 ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white px-6 py-3 rounded-lg shadow-lg fade-in flex items-center gap-2`;
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+        
+        // Stagiaires
+        function renderStagiaires() {
+            const table = document.getElementById('stagiaires-table');
+            const noData = document.getElementById('no-stagiaires');
+            
+            if (stagiaires.length === 0) {
+                table.innerHTML = '';
+                noData.classList.remove('hidden');
+            } else {
+                noData.classList.add('hidden');
+                table.innerHTML = stagiaires.map((s, i) => `
+                    <tr>
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">${s.nom}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${s.prenom}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${s.dob}</td>
+                        <td class="px-6 py-4"><span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded">${s.formation}</span></td>
+                        <td class="px-6 py-4"><span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded">Inscrit</span></td>
+                        <td class="px-6 py-4 flex gap-2">
+                            <button onclick="editStagiaire(${i})" class="text-blue-600 hover:text-blue-800"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteStagiaire(${i})" class="text-red-600 hover:text-red-800"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('stagiaires-count').textContent = stagiaires.length;
+            document.getElementById('stat-stagiaires').textContent = stagiaires.length;
+        }
+        
+        function saveStagiaire() {
+            const s = {
+                nom: document.getElementById('stag-nom').value,
+                prenom: document.getElementById('stag-prenom').value,
+                dob: document.getElementById('stag-dob').value,
+                email: document.getElementById('stag-email').value,
+                tel: document.getElementById('stag-tel').value,
+                formation: document.getElementById('stag-formation').value
+            };
+            if (!s.nom || !s.prenom) { showToast('Remplissez les champs obligatoires', 'error'); return; }
+            stagiaires.push(s);
+            localStorage.setItem('stagiaires', JSON.stringify(stagiaires));
+            renderStagiaires();
+            closeModal('stagiaire-modal');
+            showToast('Stagiaire ajouté');
+            ['stag-nom', 'stag-prenom', 'stag-dob', 'stag-email', 'stag-tel'].forEach(id => document.getElementById(id).value = '');
+        }
+        
+        function deleteStagiaire(i) {
+            if (confirm('Supprimer ce stagiaire ?')) {
+                stagiaires.splice(i, 1);
+                localStorage.setItem('stagiaires', JSON.stringify(stagiaires));
+                renderStagiaires();
+                showToast('Stagiaire supprimé');
+            }
+        }
+        
+        function filterStagiaires() {
+            const search = document.getElementById('search-stagiaire').value.toLowerCase();
+            const filter = document.getElementById('filter-formation').value;
+            const rows = document.querySelectorAll('#stagiaires-table tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                const matchSearch = text.includes(search);
+                const matchFilter = !filter || text.includes(filter.toLowerCase());
+                row.style.display = matchSearch && matchFilter ? '' : 'none';
+            });
+        }
+        
+        // Planning
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+            
+            document.getElementById('current-month').textContent = `${monthNames[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`;
+            
+            const firstDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
+            const lastDay = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0);
+            const startDay = (firstDay.getDay() + 6) % 7;
+            
+            let html = '';
+            for (let i = 0; i < startDay; i++) html += '<div class="calendar-day p-2 bg-gray-50 rounded"></div>';
+            
+            for (let d = 1; d <= lastDay.getDate(); d++) {
+                const dateStr = `${currentMonth.getFullYear()}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const daySessions = sessions.filter(s => s.start <= dateStr && s.end >= dateStr);
+                const isToday = new Date().toDateString() === new Date(dateStr).toDateString();
+                
+                html += `<div class="calendar-day p-2 border border-gray-100 rounded ${isToday ? 'bg-blue-50 border-blue-300' : ''}">
+                    <div class="text-sm font-medium ${isToday ? 'text-blue-600' : ''}">${d}</div>
+                    ${daySessions.map(s => `<div class="event-badge bg-${s.formation.includes('SST') ? 'green' : s.formation.includes('SSIAP') ? 'red' : 'blue'}-100 text-${s.formation.includes('SST') ? 'green' : s.formation.includes('SSIAP') ? 'red' : 'blue'}-700">${s.formation}</div>`).join('')}
+                </div>`;
+            }
+            grid.innerHTML = html;
+        }
+        
+        function changeMonth(delta) {
+            currentMonth.setMonth(currentMonth.getMonth() + delta);
+            renderCalendar();
+        }
+        
+        function renderSessions() {
+            const container = document.getElementById('upcoming-sessions');
+            const upcoming = sessions.filter(s => new Date(s.start) >= new Date()).sort((a, b) => new Date(a.start) - new Date(b.start)).slice(0, 5);
+            
+            if (upcoming.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">Aucune session à venir</p>';
+            } else {
+                container.innerHTML = upcoming.map(s => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-calendar text-blue-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium">${s.formation}</p>
+                                <p class="text-sm text-gray-500">${s.start} - ${s.end}</p>
+                            </div>
+                        </div>
+                        <span class="text-sm text-gray-500">${s.places} places</span>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('stat-sessions').textContent = sessions.length;
+        }
+        
+        function saveSession() {
+            const s = {
+                formation: document.getElementById('sess-formation').value,
+                start: document.getElementById('sess-start').value,
+                end: document.getElementById('sess-end').value,
+                places: document.getElementById('sess-places').value,
+                lieu: document.getElementById('sess-lieu').value
+            };
+            if (!s.start || !s.end) { showToast('Remplissez les dates', 'error'); return; }
+            sessions.push(s);
+            localStorage.setItem('sessions', JSON.stringify(sessions));
+            renderCalendar();
+            renderSessions();
+            closeModal('session-modal');
+            showToast('Session ajoutée');
+        }
+        
+        // Documents
+        function renderDocuments() {
+            const list = document.getElementById('documents-list');
+            const noData = document.getElementById('no-documents');
+            
+            if (documents.length === 0) {
+                list.innerHTML = '';
+                noData.classList.remove('hidden');
+            } else {
+                noData.classList.add('hidden');
+                list.innerHTML = documents.map((d, i) => `
+                    <div class="flex items-center justify-between p-4 hover:bg-gray-50">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-file-alt text-blue-600"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium">${d.name}</p>
+                                <p class="text-sm text-gray-500">Critère ${d.criterion} • ${d.type} • ${d.date}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="downloadDocument(${i})" class="text-blue-600 hover:text-blue-800 p-2"><i class="fas fa-download"></i></button>
+                            <button onclick="deleteDocument(${i})" class="text-red-600 hover:text-red-800 p-2"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function saveDocument() {
+            const d = {
+                name: document.getElementById('doc-name').value,
+                criterion: document.getElementById('doc-criterion').value,
+                type: document.getElementById('doc-type').value,
+                formation: document.getElementById('doc-formation').value,
+                description: document.getElementById('doc-description').value,
+                indicators: [...selectedIndicators],
+                date: new Date().toLocaleDateString('fr-FR')
+            };
+            if (!d.name) { showToast('Entrez un nom', 'error'); return; }
+            documents.push(d);
+            localStorage.setItem('documents', JSON.stringify(documents));
+            renderDocuments();
+            closeModal('document-modal');
+            showToast('Document ajouté');
+        }
+        
+        function deleteDocument(i) {
+            if (confirm('Supprimer ce document ?')) {
+                documents.splice(i, 1);
+                localStorage.setItem('documents', JSON.stringify(documents));
+                renderDocuments();
+                showToast('Document supprimé');
+            }
+        }
+        
+        function filterDocuments() {
+            const type = document.getElementById('filter-doc-type').value;
+            const formation = document.getElementById('filter-doc-formation').value;
+            const items = document.querySelectorAll('#documents-list > div');
+            items.forEach(item => {
+                const text = item.textContent.toLowerCase();
+                const matchType = !type || text.includes(type);
+                const matchFormation = !formation || text.includes(formation.toLowerCase());
+                item.style.display = matchType && matchFormation ? '' : 'none';
+            });
+        }
+        
+        // Alerts
+        function renderAlerts() {
+            const list = document.getElementById('alerts-list');
+            const dashboard = document.getElementById('dashboard-alerts');
+            
+            if (alerts.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 text-center py-4">Aucune alerte</p>';
+                dashboard.innerHTML = '<p class="text-sm text-gray-500">Aucune alerte active</p>';
+            } else {
+                const html = alerts.map((a, i) => {
+                    const daysLeft = Math.ceil((new Date(a.date) - new Date()) / (1000 * 60 * 60 * 24));
+                    const urgent = daysLeft <= 30;
+                    return `
+                        <div class="alert-card flex items-center justify-between p-3 ${urgent ? 'bg-red-50 border-l-4 border-red-500' : 'bg-yellow-50 border-l-4 border-yellow-500'} rounded-r-lg">
+                            <div>
+                                <p class="font-medium ${urgent ? 'text-red-800' : 'text-yellow-800'}">${a.title}</p>
+                                <p class="text-sm ${urgent ? 'text-red-600' : 'text-yellow-600'}">${a.type} • ${daysLeft} jours restants</p>
+                            </div>
+                            <button onclick="deleteAlert(${i})" class="text-gray-400 hover:text-red-600"><i class="fas fa-times"></i></button>
+                        </div>
+                    `;
+                }).join('');
+                list.innerHTML = html;
+                dashboard.innerHTML = alerts.slice(0, 3).map(a => `
+                    <div class="flex items-center gap-2 text-sm">
+                        <i class="fas fa-exclamation-circle text-yellow-500"></i>
+                        <span>${a.title}</span>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        function saveAlert() {
+            const a = {
+                title: document.getElementById('alert-title').value,
+                type: document.getElementById('alert-type').value,
+                date: document.getElementById('alert-date').value,
+                desc: document.getElementById('alert-desc').value
+            };
+            if (!a.title || !a.date) { showToast('Remplissez les champs', 'error'); return; }
+            alerts.push(a);
+            localStorage.setItem('alerts', JSON.stringify(alerts));
+            renderAlerts();
+            closeModal('alert-modal');
+            showToast('Alerte ajoutée');
+        }
+        
+        function deleteAlert(i) {
+            alerts.splice(i, 1);
+            localStorage.setItem('alerts', JSON.stringify(alerts));
+            renderAlerts();
+        }
+        
+        // BPF
+        function loadBPFData() {
+            const fields = ['raison-sociale', 'siret', 'adresse', 'nda', 'ca', 'entreprises', 'opco', 'particuliers', 'nb-stagiaires', 'heures', 'sessions', 'formateurs-salaries', 'formateurs-externes', 'admin'];
+            fields.forEach(f => {
+                const el = document.getElementById('bpf-' + f);
+                if (el && bpfData[f]) el.value = bpfData[f];
+                if (el) el.addEventListener('input', updateBPFProgress);
+            });
+            updateBPFProgress();
+        }
+        
+        function saveBPFData() {
+            const fields = ['raison-sociale', 'siret', 'adresse', 'nda', 'ca', 'entreprises', 'opco', 'particuliers', 'nb-stagiaires', 'heures', 'sessions', 'formateurs-salaries', 'formateurs-externes', 'admin'];
+            fields.forEach(f => {
+                const el = document.getElementById('bpf-' + f);
+                if (el) bpfData[f] = el.value;
+            });
+            localStorage.setItem('bpfData', JSON.stringify(bpfData));
+            showToast('BPF sauvegardé');
+        }
+        
+        function updateBPFProgress() {
+            const fields = ['raison-sociale', 'siret', 'adresse', 'nda', 'ca', 'entreprises', 'opco', 'particuliers', 'nb-stagiaires', 'heures', 'sessions', 'formateurs-salaries', 'formateurs-externes', 'admin'];
+            let filled = 0;
+            fields.forEach(f => {
+                const el = document.getElementById('bpf-' + f);
+                if (el && el.value) filled++;
+            });
+            const pct = Math.round((filled / fields.length) * 100);
+            document.getElementById('bpf-progress-text').textContent = pct + '%';
+            document.getElementById('bpf-progress-bar').style.width = pct + '%';
+        }
+        
+        // Formations
+        function renderFormations() {
+            const grid = document.getElementById('formations-grid');
+            grid.innerHTML = Object.entries(formations).map(([id, f]) => `
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover">
+                    <div class="h-32 bg-gradient-to-r ${f.gradient} flex items-center justify-center">
+                        <i class="fas ${f.icon} text-white text-4xl"></i>
+                    </div>
+                    <div class="p-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded">${f.category}</span>
+                            <span class="text-sm text-gray-500">${f.duration}</span>
+                        </div>
+                        <h4 class="font-semibold text-gray-800 mb-2">${f.title}</h4>
+                        <p class="text-sm text-gray-500 mb-4">${f.description}</p>
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-blue-600">${f.price}</span>
+                            <button onclick="showFormation('${id}')" class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-medium">Détails</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function showFormation(id) {
+            const f = formations[id];
+            if (!f) return;
+            
+            let modulesHtml = '';
+            if (f.modules) {
+                modulesHtml = `<div class="mt-8"><h4 class="font-semibold text-gray-800 mb-4">Modules (7)</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${f.modules.map((m, i) => `<div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-6 h-6 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-medium">${i + 1}</span>
+                                <h5 class="font-medium">${m.name}</h5>
+                            </div>
+                            <ul class="space-y-1">${m.items.map(item => `<li class="text-sm text-gray-600 flex items-start gap-2"><i class="fas fa-check text-green-500 mt-1 text-xs"></i>${item}</li>`).join('')}</ul>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            }
+            
+            document.getElementById('formation-detail-content').innerHTML = `
+                <button onclick="showSection('formations')" class="mb-4 flex items-center gap-2 text-gray-600 hover:text-gray-800">
+                    <i class="fas fa-arrow-left"></i> Retour
+                </button>
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div class="h-48 bg-gradient-to-r ${f.gradient} flex items-center justify-center">
+                        <i class="fas ${f.icon} text-white text-6xl"></i>
+                    </div>
+                    <div class="p-8">
+                        <div class="flex items-start justify-between mb-6">
+                            <div>
+                                <span class="bg-gray-100 text-gray-700 text-sm px-3 py-1 rounded-full">${f.category}</span>
+                                <h2 class="text-2xl font-bold text-gray-800 mt-3">${f.title}</h2>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-3xl font-bold text-blue-600">${f.price}</p>
+                                <p class="text-sm text-gray-500">${f.duration}</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 mb-8">${f.description}</p>
+                        ${modulesHtml}
+                        <div class="mt-8 pt-6 border-t flex gap-4">
+                            <button onclick="showToast('Inscription enregistrée')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium">S'inscrire</button>
+                            <button onclick="exportFormationPDF('${id}')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-medium flex items-center gap-2"><i class="fas fa-download"></i> PDF</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section-formation-detail').classList.remove('hidden');
+            document.getElementById('page-title').textContent = f.title;
+        }
+        
+        // Habilitations
+        function renderHabilitations() {
+            const grid = document.getElementById('habilitations-grid');
+            grid.innerHTML = habilitations.map(h => `
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden card-hover ${h.status === 'expiring' ? 'border-l-4 border-yellow-400' : ''}">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 bg-${h.color}-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas ${h.icon} text-${h.color}-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-800">${h.type}</h4>
+                                    <p class="text-xs text-gray-500">${h.ref}</p>
+                                </div>
+                            </div>
+                            <span class="${h.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'} text-xs px-3 py-1 rounded-full font-medium">
+                                ${h.status === 'active' ? '✅ Actif' : '⚠️ Expire bientôt'}
+                            </span>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between"><span class="text-gray-500">Autorité</span><span class="font-medium">${h.authority}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">Numéro</span><span class="font-medium">${h.number}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">Expiration</span><span class="font-medium ${h.status === 'expiring' ? 'text-yellow-600' : 'text-green-600'}">${h.end}</span></div>
+                        </div>
+                        <div class="flex gap-2 mt-4 pt-4 border-t">
+                            <button onclick="showToast('Document consulté')" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg text-sm font-medium">Consulter</button>
+                            <button onclick="showToast('Téléchargé')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg"><i class="fas fa-download"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function saveHabilitation() {
+            const h = {
+                type: document.getElementById('hab-type').value,
+                authority: document.getElementById('hab-authority').value,
+                number: document.getElementById('hab-number').value,
+                start: document.getElementById('hab-start').value,
+                end: document.getElementById('hab-end').value,
+                status: 'active', ref: 'NEW', icon: 'fa-certificate', color: 'blue'
+            };
+            if (!h.type) { showToast('Remplissez le type', 'error'); return; }
+            habilitations.push(h);
+            renderHabilitations();
+            closeModal('habilitation-modal');
+            showToast('Habilitation ajoutée');
+        }
+        
+        // Qualiopi
+        function renderQualiopi() {
+            const criteria = [
+                { num: 1, title: 'Informations sur l\'offre', status: 'conforme', icon: 'fa-info-circle' },
+                { num: 2, title: 'Conditions d\'accès', status: 'conforme', icon: 'fa-door-open' },
+                { num: 3, title: 'Moyens pédagogiques', status: 'ameliorer', icon: 'fa-tools' },
+                { num: 4, title: 'Compétences formateurs', status: 'conforme', icon: 'fa-chalkboard-teacher' },
+                { num: 5, title: 'Suivi et résultats', status: 'conforme', icon: 'fa-chart-line' },
+                { num: 6, title: 'Investissement', status: 'ameliorer', icon: 'fa-handshake' },
+                { num: 7, title: 'Appréciations', status: 'non-conforme', icon: 'fa-comments' }
+            ];
+            
+            const container = document.getElementById('criteria-container');
+            container.innerHTML = criteria.map(c => {
+                const colors = { conforme: 'green', ameliorer: 'yellow', 'non-conforme': 'red' };
+                const labels = { conforme: '✅ CONFORME', ameliorer: '⚠️ À AMÉLIORER', 'non-conforme': '❌ NON CONFORME' };
+                const col = colors[c.status];
+                
+                return `
+                    <div class="criterion-card bg-white rounded-xl shadow-sm overflow-hidden ${c.status !== 'conforme' ? 'border-l-4 border-' + col + '-400' : ''}">
+                        <div class="p-6 cursor-pointer" onclick="toggleCriterion(${c.num})">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-12 h-12 bg-${col}-100 rounded-lg flex items-center justify-center">
+                                        <i class="fas ${c.icon} text-${col}-600 text-xl"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-3">
+                                            <h4 class="font-semibold text-gray-800">Critère ${c.num}: ${c.title}</h4>
+                                            <span class="bg-${col}-100 text-${col}-700 text-xs px-3 py-1 rounded-full font-medium">${labels[c.status]}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <i class="fas fa-chevron-down text-gray-400" id="criterion-arrow-${c.num}"></i>
+                            </div>
+                        </div>
+                        <div class="hidden border-t border-gray-100 p-6 bg-gray-50" id="criterion-content-${c.num}">
+                            <h5 class="font-medium text-gray-700 mb-3">Indicateurs</h5>
+                            <div class="grid gap-2">
+                                ${(indicatorsByCriterion[c.num] || []).map(ind => `
+                                    <div class="indicator-item flex items-center gap-3 p-3 bg-white rounded-lg">
+                                        <i class="fas fa-${c.status === 'conforme' ? 'check-circle text-green-500' : c.status === 'ameliorer' ? 'exclamation-circle text-yellow-500' : 'times-circle text-red-500'}"></i>
+                                        <span class="text-sm">${ind}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function toggleCriterion(num) {
+            const content = document.getElementById('criterion-content-' + num);
+            const arrow = document.getElementById('criterion-arrow-' + num);
+            content.classList.toggle('hidden');
+            arrow.style.transform = content.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+        }
+        
+        function showCriterion(num) {
+            showSection('qualiopi');
+            setTimeout(() => {
+                const content = document.getElementById('criterion-content-' + num);
+                if (content && content.classList.contains('hidden')) toggleCriterion(num);
+                content?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+        
+        // Multi-select indicators
+        function updateIndicators() {
+            const criterion = document.getElementById('doc-criterion').value;
+            const indicators = indicatorsByCriterion[criterion] || [];
+            const options = document.getElementById('indicators-options');
+            selectedIndicators = [];
+            updateSelectedDisplay();
+            options.innerHTML = indicators.map(ind => `
+                <label class="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-0">
+                    <input type="checkbox" value="${ind}" onchange="toggleIndicator(this)" class="w-4 h-4 text-blue-600 rounded">
+                    <span class="text-sm">${ind}</span>
+                </label>
+            `).join('');
+        }
+        
+        function toggleIndicatorsList() {
+            document.getElementById('indicators-options').classList.toggle('hidden');
+        }
+        
+        function toggleIndicator(cb) {
+            if (cb.checked) {
+                if (!selectedIndicators.includes(cb.value)) selectedIndicators.push(cb.value);
+            } else {
+                selectedIndicators = selectedIndicators.filter(i => i !== cb.value);
+            }
+            updateSelectedDisplay();
+        }
+        
+        function updateSelectedDisplay() {
+            const container = document.getElementById('selected-indicators');
+            if (selectedIndicators.length === 0) {
+                container.innerHTML = '<span class="text-gray-400 text-sm">Cliquez pour sélectionner...</span>';
+            } else {
+                container.innerHTML = selectedIndicators.map(ind => `
+                    <span class="tag">${ind.substring(0, 20)}${ind.length > 20 ? '...' : ''}<button onclick="removeIndicator('${ind}')">&times;</button></span>
+                `).join('');
+            }
+        }
+        
+        function removeIndicator(ind) {
+            selectedIndicators = selectedIndicators.filter(i => i !== ind);
+            const cb = document.querySelector(`input[value="${ind}"]`);
+            if (cb) cb.checked = false;
+            updateSelectedDisplay();
+        }
+        
+        // Login/Auth
+        function switchLoginTab(tab) {
+            if (tab === 'login') {
+                document.getElementById('tab-login').className = 'flex-1 py-3 text-sm font-medium text-blue-600 border-b-2 border-blue-600';
+                document.getElementById('tab-signup').className = 'flex-1 py-3 text-sm font-medium text-gray-500';
+                document.getElementById('form-login').classList.remove('hidden');
+                document.getElementById('form-signup').classList.add('hidden');
+            } else {
+                document.getElementById('tab-signup').className = 'flex-1 py-3 text-sm font-medium text-teal-600 border-b-2 border-teal-600';
+                document.getElementById('tab-login').className = 'flex-1 py-3 text-sm font-medium text-gray-500';
+                document.getElementById('form-signup').classList.remove('hidden');
+                document.getElementById('form-login').classList.add('hidden');
+            }
+        }
+        
+        function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            if (!email || !password) { showToast('Remplissez tous les champs', 'error'); return; }
+            currentUser = { email, name: email.split('@')[0], role: 'user' };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateUserUI();
+            closeModal('login-modal');
+            showToast('Connexion réussie');
+        }
+        
+        function handleSignup() {
+            const firstname = document.getElementById('signup-firstname').value;
+            const lastname = document.getElementById('signup-lastname').value;
+            const email = document.getElementById('signup-email').value;
+            const password = document.getElementById('signup-password').value;
+            if (!firstname || !lastname || !email || !password) { showToast('Remplissez tous les champs', 'error'); return; }
+            currentUser = { email, name: `${firstname} ${lastname}`, role: 'user' };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateUserUI();
+            closeModal('login-modal');
+            showToast('Inscription réussie');
+        }
+        
+        function loginWithGoogle() {
+            currentUser = { email: 'user@gmail.com', name: 'Utilisateur Google', role: 'user' };
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateUserUI();
+            closeModal('login-modal');
+            showToast('Connexion Google réussie');
+        }
+        
+        function handleAdminLogin() {
+            const username = document.getElementById('admin-username').value;
+            const password = document.getElementById('admin-password').value;
+            if (username === 'admin' && password === 'admin') {
+                currentUser = { email: 'admin@data-dev.fr', name: 'Administrateur', role: 'admin' };
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserUI();
+                closeModal('admin-modal');
+                showToast('Accès administrateur accordé');
+            } else {
+                showToast('Identifiants incorrects', 'error');
+            }
+        }
+        
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserUI();
+            showToast('Déconnexion réussie');
+        }
+        
+        function updateUserUI() {
+            const loginBtn = document.getElementById('login-btn');
+            const sidebarName = document.getElementById('sidebar-user-name');
+            const sidebarRole = document.getElementById('sidebar-user-role');
+            if (currentUser) {
+                loginBtn.innerHTML = `<i class="fas fa-user-check"></i> ${currentUser.name}`;
+                loginBtn.onclick = logout;
+                sidebarName.textContent = currentUser.name;
+                sidebarRole.textContent = currentUser.role === 'admin' ? 'Administrateur' : 'Utilisateur';
+            } else {
+                loginBtn.innerHTML = '<i class="fas fa-user"></i> Connexion';
+                loginBtn.onclick = () => openModal('login-modal');
+                sidebarName.textContent = 'Admin DATA-DEV';
+                sidebarRole.textContent = 'Administrateur';
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('stagiaires-count').textContent = stagiaires.length;
+            document.getElementById('stat-stagiaires').textContent = stagiaires.length;
+            document.getElementById('stat-sessions').textContent = sessions.length;
+        }
+        
+        // PDF Exports
+        function exportBPFPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - BPF 2024', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            doc.text('BILAN PÉDAGOGIQUE ET FINANCIER', 15, 45);
+            
+            let y = 60;
+            const fields = [
+                ['Raison sociale', bpfData['raison-sociale'] || ''],
+                ['SIRET', bpfData['siret'] || ''],
+                ['N° Déclaration', bpfData['nda'] || ''],
+                ['CA Formation', (bpfData['ca'] || '0') + ' €'],
+                ['Nb Stagiaires', bpfData['nb-stagiaires'] || '0'],
+                ['Heures formation', bpfData['heures'] || '0']
+            ];
+            
+            fields.forEach(([label, value]) => {
+                doc.text(`${label}: ${value}`, 15, y);
+                y += 10;
+            });
+            
+            doc.save('BPF_2024.pdf');
+            showToast('BPF exporté en PDF');
+        }
+        
+        function exportStagiairesPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - Stagiaires', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            let y = 45;
+            
+            stagiaires.forEach(s => {
+                doc.text(`${s.nom} ${s.prenom} - ${s.formation} (${s.dob})`, 15, y);
+                y += 8;
+            });
+            
+            doc.save('Stagiaires.pdf');
+            showToast('Liste exportée en PDF');
+        }
+        
+        function exportPlanningPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - Planning', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            let y = 45;
+            
+            sessions.forEach(s => {
+                doc.text(`${s.formation}: ${s.start} - ${s.end} (${s.places} places)`, 15, y);
+                y += 8;
+            });
+            
+            doc.save('Planning.pdf');
+            showToast('Planning exporté en PDF');
+        }
+        
+        function generateDocPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const criterion = document.getElementById('doc-criterion').options[document.getElementById('doc-criterion').selectedIndex].text;
+            const docName = document.getElementById('doc-name').value || 'Document';
+            const docType = document.getElementById('doc-type').value;
+            const docDesc = document.getElementById('doc-description').value;
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(14);
+            doc.text('DOCUMENT QUALIOPI', 15, 45);
+            
+            doc.setFontSize(11);
+            doc.text(`Critère: ${criterion}`, 15, 60);
+            doc.text(`Type: ${docType}`, 15, 70);
+            doc.text(`Nom: ${docName}`, 15, 80);
+            
+            if (selectedIndicators.length > 0) {
+                doc.text('Indicateurs:', 15, 95);
+                selectedIndicators.forEach((ind, i) => {
+                    doc.text(`• ${ind}`, 20, 105 + (i * 7));
+                });
+            }
+            
+            doc.save(`${docName.replace(/\s+/g, '_')}.pdf`);
+            showToast('PDF généré');
+        }
+        
+        function exportQualiopiPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - Dossier Qualiopi', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            doc.text('Conformité: 5/7 critères (71%)', 15, 45);
+            
+            doc.save('Qualiopi.pdf');
+            showToast('Dossier Qualiopi exporté');
+        }
+        
+        function exportHabilitationsPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - Habilitations', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            let y = 45;
+            
+            habilitations.forEach(h => {
+                doc.text(`${h.type} - ${h.number} (exp: ${h.end})`, 15, y);
+                y += 10;
+            });
+            
+            doc.save('Habilitations.pdf');
+            showToast('Habilitations exportées');
+        }
+        
+        function exportFormationsPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('DATA-DEV.FR - Catalogue', 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            let y = 45;
+            
+            Object.values(formations).forEach(f => {
+                doc.text(`${f.title} - ${f.duration} - ${f.price}`, 15, y);
+                y += 10;
+            });
+            
+            doc.save('Catalogue_Formations.pdf');
+            showToast('Catalogue exporté');
+        }
+        
+        function exportFormationPDF(id) {
+            const f = formations[id];
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(59, 130, 246);
+            doc.rect(0, 0, 210, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text(f.title, 15, 18);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(12);
+            doc.text(`Catégorie: ${f.category}`, 15, 45);
+            doc.text(`Durée: ${f.duration}`, 15, 55);
+            doc.text(`Prix: ${f.price}`, 15, 65);
+            doc.text(`Description: ${f.description}`, 15, 80);
+            
+            if (f.modules) {
+                let y = 95;
+                doc.text('Modules:', 15, y);
+                f.modules.forEach((m, i) => {
+                    y += 10;
+                    doc.text(`${i + 1}. ${m.name}`, 20, y);
+                });
+            }
+            
+            doc.save(`${f.title.replace(/\s+/g, '_')}.pdf`);
+            showToast('Programme téléchargé');
+        }
+        
+        function saveFormation() {
+            showToast('Formation ajoutée');
+            closeModal('formation-modal');
+        }
+    </script>
+</body>
+</html>

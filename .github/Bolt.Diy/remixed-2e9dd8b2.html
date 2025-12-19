@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIM-FCS - Formation Conseils Sécurité</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #f1f5f9; }
+        .sidebar { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); }
+        .menu-item { transition: all 0.2s; border-left: 3px solid transparent; }
+        .menu-item:hover, .menu-item.active { background: rgba(59, 130, 246, 0.15); border-left-color: #3b82f6; }
+        .badge { font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 9999px; font-weight: 500; }
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-yellow { background: #fef3c7; color: #92400e; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-purple { background: #f3e8ff; color: #6b21a8; }
+        .badge-orange { background: #ffedd5; color: #9a3412; }
+        .badge-teal { background: #ccfbf1; color: #134e4a; }
+        .input-field { width: 100%; border: 1px solid #d1d5db; border-radius: 0.5rem; padding: 0.625rem 1rem; font-size: 0.875rem; transition: all 0.2s; }
+        .input-field:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        .btn { padding: 0.625rem 1.25rem; border-radius: 0.5rem; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s; border: none; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+        .btn-success { background: #10b981; color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-center; z-index: 50; backdrop-filter: blur(2px); }
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: white; border-radius: 0.75rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 1.5rem; }
+        .stat-card { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+        .upload-zone { border: 2px dashed #d1d5db; border-radius: 0.75rem; padding: 2rem; text-align: center; transition: all 0.2s; cursor: pointer; }
+        .upload-zone:hover { border-color: #3b82f6; background: #eff6ff; }
+        .criterion-card { border: 1px solid #e5e7eb; border-radius: 0.75rem; overflow: hidden; transition: all 0.2s; }
+        .criterion-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .table-header { background: #f8fafc; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, createContext, useContext, useRef } = React;
+
+        const AppContext = createContext();
+        const useApp = () => useContext(AppContext);
+
+        // ==================== INITIAL DATA ====================
+        const initialData = {
+            formations: [
+                { id: 'sst', nom: 'SST - Formation initiale', categorie: 'Secourisme', duree: '14h', prix: '350', lieux: '10', niveau: 'Initial', color: 'green' },
+                { id: 'sstmac', nom: 'SST - Maintien des compétences', categorie: 'Secourisme', duree: '7h', prix: '200', lieux: '10', niveau: 'Recyclage', color: 'teal' },
+                { id: 'ssiap1', nom: 'SSIAP 1 - Agent de sécurité incendie', categorie: 'Sécurité incendie', duree: '70h', prix: '1200', lieux: '12', niveau: 'Initial', color: 'red' },
+                { id: 'ssiap2', nom: 'SSIAP 2 - Chef d\'équipe', categorie: 'Sécurité incendie', duree: '70h', prix: '1500', lieux: '10', niveau: 'Perfectionnement', color: 'orange' },
+                { id: 'ssiap3', nom: 'SSIAP 3 - Chef de service', categorie: 'Sécurité incendie', duree: '216h', prix: '3500', lieux: '8', niveau: 'Expert', color: 'purple' },
+                { id: 'tfpaps', nom: 'TFP APS - Agent de prévention', categorie: 'Sécurité', duree: '182h', prix: '2100', lieux: '12', niveau: 'Initial', color: 'blue' },
+                { id: 'revit', nom: 'Revit - Autodesk', categorie: 'BIM', duree: '35h', prix: '1800', lieux: '8', niveau: 'Initial', color: 'blue' },
+                { id: 'bimmanager', nom: 'BIM-MANAGER', categorie: 'BIM', duree: '70h', prix: '2500', lieux: '10', niveau: 'Expert', color: 'indigo' },
+                { id: 'managertravaux', nom: 'Manager Travaux et Études', categorie: 'Management', duree: '56h', prix: '2200', lieux: '12', niveau: 'Perfectionnement', color: 'teal' }
+            ],
+            stagiaires: [
+                { id: 1, nom: 'Dupont', prenom: 'Jean', email: 'jean.dupont@email.fr', tel: '06 12 34 56 78', entreprise: 'Securitas', formation: 'SSIAP-1', session: '2024-01', statut: 'Inscrit', dateNaissance: '1990-05-15' },
+                { id: 2, nom: 'Martin', prenom: 'Marie', email: 'marie.martin@email.fr', tel: '06 23 45 67 89', entreprise: 'ONET', formation: 'SST-INIT', session: '2024-02', statut: 'En cours', dateNaissance: '1985-08-22' },
+                { id: 3, nom: 'Bernard', prenom: 'Pierre', email: 'pierre.bernard@email.fr', tel: '06 34 56 78 90', entreprise: 'G4S', formation: 'SSIAP-2', session: '2024-01', statut: 'Certifié', dateNaissance: '1988-03-10' },
+                { id: 4, nom: 'Petit', prenom: 'Sophie', email: 'sophie.petit@email.fr', tel: '06 45 67 89 01', entreprise: 'Particulier', formation: 'TFP-APS', session: '2024-03', statut: 'Inscrit', dateNaissance: '1995-11-30' },
+                { id: 5, nom: 'Léroy', prenom: 'Lucas', email: 'lucas.leroy@email.fr', tel: '06 56 78 90 12', entreprise: 'Carrefour', formation: 'SST-MAC', session: '2024-02', statut: 'En cours', dateNaissance: '1992-07-18' }
+            ],
+            habilitations: [
+                { id: 1, nom: 'SSIAP 1', type: 'Accord', organisme: 'Préfecture', numero: 'AGR-SSIAP1-2023-001', obtention: '2023-01-15', expiration: '2026-01-15', statut: 'Expire bientôt', joursRestants: 28 },
+                { id: 2, nom: 'SSIAP 2', type: 'Accord', organisme: 'Préfecture', numero: 'AGR-SSIAP2-2023-002', obtention: '2023-03-20', expiration: '2026-03-20', statut: 'Actif', joursRestants: 456 },
+                { id: 3, nom: 'SST - Sauveteur Secouriste', type: 'Habilitation INRS', organisme: 'INRS', numero: 'HAB-SST-2022-045', obtention: '2022-06-10', expiration: '2025-06-10', statut: 'Expiré', joursRestants: -196 },
+                { id: 4, nom: 'TFP APS', type: 'Certification', organisme: 'CNAPS', numero: 'CERT-APS-2024-012', obtention: '2024-02-01', expiration: '2029-02-01', statut: 'Actif', joursRestants: 1505 },
+                { id: 5, nom: 'Qualiopi', type: 'Certification Qualité', organisme: 'AFNOR', numero: 'QUAL-2023-7845', obtention: '2023-09-01', expiration: '2026-09-01', statut: 'Actif', joursRestants: 622 }
+            ],
+            documents: [
+                { id: 1, nom: 'Programme SSIAP-1 2024', type: 'Programme', categorie: 'Pédagogie', taille: '2,4 Mo', format: 'pdf', date: '15/01/2024', formation: 'SSIAP-1', tags: ['SSIAP-1'], qualiopiIndicators: [] },
+                { id: 2, nom: 'Attestation de formation type', type: 'Modèle', categorie: 'Modèles', taille: '156 Ko', format: 'docx', date: '01/02/2024', formation: null, tags: ['Tous'], qualiopiIndicators: [] },
+                { id: 3, nom: 'Règlement intérieur', type: 'Administratif', categorie: 'Administratif', taille: '890 Ko', format: 'pdf', date: '01/09/2023', formation: null, tags: ['Tous'], qualiopiIndicators: ['1-1', '1-2'] },
+                { id: 4, nom: 'QCM SSIAP-1 - Module 1', type: 'Évaluation', categorie: 'Évaluations', taille: '1,2 Mo', format: 'xlsx', date: '10/03/2024', formation: 'SSIAP-1', tags: ['SSIAP-1'], qualiopiIndicators: [] },
+                { id: 5, nom: 'Livret d\'accueil stagiaire', type: 'Administratif', categorie: 'Administratif', taille: '3,5 Mo', format: 'pdf', date: '01/01/2024', formation: null, tags: ['Tous'], qualiopiIndicators: ['1-1', '3-1'] },
+                { id: 6, nom: 'Feuille émargement', type: 'Modèle', categorie: 'Modèles', taille: '45 Ko', format: 'xlsx', date: '15/02/2024', formation: null, tags: ['Tous'], qualiopiIndicators: [] },
+                { id: 7, nom: 'Manuel formateur SST', type: 'Pédagogie', categorie: 'Pédagogie', taille: '8,2 Mo', format: 'pdf', date: '20/01/2024', formation: 'SST', tags: ['SST'], qualiopiIndicators: ['4-1', '4-2'] }
+            ],
+            sessions: [
+                { id: 1, formation: 'SSIAP-1', dateDebut: '2025-01-15', dateFin: '2025-01-26', places: 12, inscrits: 8, lieu: 'Centre Paris', formateur: 'M. Durand', statut: 'Planifiée' },
+                { id: 2, formation: 'SST-INIT', dateDebut: '2025-02-05', dateFin: '2025-02-06', places: 10, inscrits: 10, lieu: 'Centre Lyon', formateur: 'Mme. Martin', statut: 'Complète' },
+                { id: 3, formation: 'TFP-APS', dateDebut: '2025-03-01', dateFin: '2025-04-15', places: 12, inscrits: 5, lieu: 'Centre Marseille', formateur: 'M. Bernard', statut: 'Places disponibles' }
+            ],
+            alertes: [
+                { id: 1, titre: 'Qualiopi', description: 'Expire le 01/09/2026', type: 'certification', date: '2026-09-01', active: true },
+                { id: 2, titre: 'Accord SST - INRS', description: 'Expire le 10/06/2025', type: 'habilitation', date: '2025-06-10', active: true },
+                { id: 3, titre: 'BPF 2024', description: 'Rappel le 30/04/2025', type: 'administratif', date: '2025-04-30', active: true },
+                { id: 4, titre: 'SSIAP-1 Janvier', description: 'Rappel le 06/01/2025', type: 'session', date: '2025-01-06', active: false }
+            ],
+            qualiopiCriteria: [
+                {
+                    num: 1, titre: "Conditions d'information du public", statut: "CONFORME",
+                    description: "Le prestataire diffuse une information accessible au public, détaillée et vérifiable sur les prestations proposées.",
+                    indicators: [
+                        { id: '1-1', text: "Diffusion d'une information accessible", docs: [] },
+                        { id: '1-2', text: "Indicateurs de résultats", docs: [] },
+                        { id: '1-3', text: "Obtention de la certification", docs: [] },
+                        { id: '1-4', text: "Information VAE", docs: [] },
+                        { id: '1-5', text: "Prise en compte du handicap", docs: [] }
+                    ]
+                },
+                {
+                    num: 2, titre: "Identification précise des objectifs", statut: "CONFORME",
+                    description: "Le prestataire précise les objectifs et les modalités",
+                    indicators: [
+                        { id: '2-1', text: "Analyse du besoin en formation", docs: [] },
+                        { id: '2-2', text: "Objectifs opérationnels et évaluables", docs: [] },
+                        { id: '2-3', text: "Contenus et modalités de mise en œuvre", docs: [] }
+                    ]
+                },
+                {
+                    num: 3, titre: "Adaptation aux publics bénéficiaires", statut: "À AMÉLIORER",
+                    description: "Le prestataire s'assure de l'adaptation de la formation",
+                    indicators: [
+                        { id: '3-1', text: "Procédures d'accueil et de positionnement", docs: [] },
+                        { id: '3-2', text: "Ressources pédagogiques adaptées", docs: [] },
+                        { id: '3-3', text: "Modalités de personnalisation des parcours", docs: [] }
+                    ]
+                },
+                {
+                    num: 4, titre: "Adéquation des moyens pédagogiques", statut: "CONFORME",
+                    description: "Le prestataire mobilise les moyens pédagogiques adaptés",
+                    indicators: [
+                        { id: '4-1', text: "Moyens pédagogiques et techniques adaptés", docs: [] },
+                        { id: '4-2', text: "Coordination entre équipes pédagogiques", docs: [] }
+                    ]
+                },
+                {
+                    num: 5, titre: "Qualification et développement des connaissances", statut: "CONFORME",
+                    description: "Le prestataire qualifie et développe les compétences",
+                    indicators: [
+                        { id: '5-1', text: "Processus de recrutement des formateurs", docs: [] },
+                        { id: '5-2', text: "Maintien et développement des compétences", docs: [] }
+                    ]
+                },
+                {
+                    num: 6, titre: "Inscription dans son environnement", statut: "À AMÉLIORER",
+                    description: "Le prestataire s'inscrit dans son environnement professionnel",
+                    indicators: [
+                        { id: '6-1', text: "Veille légale et réglementaire", docs: [] },
+                        { id: '6-2', text: "Veille sur les évolutions des métiers", docs: [] }
+                    ]
+                },
+                {
+                    num: 7, titre: "Recueil des appréciations", statut: "CONFORME",
+                    description: "Le prestataire recueille les appréciations et les réclamations",
+                    indicators: [
+                        { id: '7-1', text: "Modalités de recueil des appréciations", docs: [] },
+                        { id: '7-2', text: "Traitement des difficultés rencontrées", docs: [] }
+                    ]
+                }
+            ]
+        };
+
+        // ==================== APP PROVIDER ====================
+        const AppProvider = ({ children }) => {
+            const [user, setUser] = useState(null);
+            const [viewMode, setViewMode] = useState('admin');
+            const [currentSection, setCurrentSection] = useState('dashboard');
+            const [data, setData] = useState(initialData);
+            const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
+            const [bpfData, setBpfData] = useState({
+                raisonSociale: '', siret: '', adresse: '', cp: '', ville: '', nda: '',
+                dateDebut: '2024-01-01', dateFin: '2024-12-31',
+                caFormation: '', subventions: '', chargesPersonnel: '', chargesExternes: '',
+                nbFormateurs: '', heuresFormation: '', nbStagiaires: '', heuresStagiaires: ''
+            });
+
+            const showToast = (message, type = 'success') => {
+                setToast({ show: true, message, type });
+                setTimeout(() => setToast({ show: false, message: '', type: 'success' }), 3000);
+            };
+
+            const login = (email, password, role) => {
+                setUser({ id: 1, email, name: role === 'admin' ? 'Administrateur BIM-FCS' : 'Utilisateur', role });
+                setViewMode(role);
+                showToast('Connexion réussie !');
+                return true;
+            };
+
+            const logout = () => {
+                setUser(null);
+                setViewMode('admin');
+                setCurrentSection('dashboard');
+                showToast('Déconnexion réussie');
+            };
+
+            const toggleViewMode = () => {
+                if (user?.role === 'admin') {
+                    setViewMode(viewMode === 'admin' ? 'user' : 'admin');
+                    showToast(`Basculé en mode ${viewMode === 'admin' ? 'Utilisateur' : 'Administrateur'}`);
+                }
+            };
+
+            const addDocument = (doc) => {
+                const newDoc = { ...doc, id: Math.max(...data.documents.map(d => d.id), 0) + 1 };
+                setData({ ...data, documents: [...data.documents, newDoc] });
+                showToast('Document ajouté avec succès !');
+            };
+
+            const deleteDocument = (id) => {
+                setData({ ...data, documents: data.documents.filter(d => d.id !== id) });
+                showToast('Document supprimé avec succès !');
+            };
+
+            const updateQualiopiIndicator = (criterionNum, indicatorId, docs) => {
+                const newCriteria = data.qualiopiCriteria.map(c => {
+                    if (c.num === criterionNum) {
+                        return {
+                            ...c,
+                            indicators: c.indicators.map(ind => 
+                                ind.id === indicatorId ? { ...ind, docs } : ind
+                            )
+                        };
+                    }
+                    return c;
+                });
+                setData({ ...data, qualiopiCriteria: newCriteria });
+            };
+
+            const value = {
+                user, viewMode, toggleViewMode, currentSection, setCurrentSection,
+                data, setData, toast, showToast, login, logout, bpfData, setBpfData,
+                addDocument, deleteDocument, updateQualiopiIndicator
+            };
+
+            return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+        };
+
+        // ==================== COMPONENTS ====================
+        const Toast = () => {
+            const { toast } = useApp();
+            if (!toast.show) return null;
+            return (
+                <div className={`fixed bottom-4 right-4 ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'} text-white px-6 py-3 rounded-lg shadow-lg fade-in flex items-center gap-2 z-50`}>
+                    <i className="fas fa-check-circle"></i>
+                    <span>{toast.message}</span>
+                </div>
+            );
+        };
+
+        const Modal = ({ title, onClose, children, size = 'max-w-2xl' }) => (
+            <div className="modal-backdrop" onClick={onClose}>
+                <div className={`bg-white rounded-2xl shadow-xl ${size} mx-4 max-h-[90vh] overflow-y-auto fade-in`} onClick={e => e.stopPropagation()}>
+                    <div className="p-6 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white z-10">
+                        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+                        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                            <i className="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    <div className="p-6">{children}</div>
+                </div>
+            </div>
+        );
+
+        const AuthScreen = () => {
+            const [email, setEmail] = useState('');
+            const [password, setPassword] = useState('');
+            const [role, setRole] = useState('admin');
+            const { login } = useApp();
+
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-600 to-blue-800">
+                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 p-8 fade-in">
+                        <div className="text-center mb-8">
+                            <div className="w-20 h-20 bg-blue-500 rounded-xl flex items-center justify-center mx-auto mb-4">
+                                <i className="fas fa-graduation-cap text-4xl text-white"></i>
+                            </div>
+                            <h1 className="text-2xl font-bold text-gray-800">BIM-FCS</h1>
+                            <p className="text-gray-600 text-sm">Formation Conseils Sécurité</p>
+                        </div>
+                        <form onSubmit={(e) => { e.preventDefault(); login(email, password, role); }} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" className="input-field" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                                <input type="password" className="input-field" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Type de compte</label>
+                                <select className="input-field" value={role} onChange={(e) => setRole(e.target.value)}>
+                                    <option value="admin">Administrateur (Accès complet)</option>
+                                    <option value="user">Utilisateur (Mode Démo)</option>
+                                </select>
+                            </div>
+                            <button type="submit" className="btn btn-primary w-full justify-center">
+                                <i className="fas fa-sign-in-alt"></i>
+                                Se connecter
+                            </button>
+                        </form>
+                        <div className="mt-6 p-4 bg-blue-50 rounded-lg text-sm text-blue-800">
+                            <p className="font-semibold mb-2">📋 Accès démo</p>
+                            <p>• <strong>Admin</strong> : Accès complet + édition</p>
+                            <p>• <strong>User</strong> : Lecture seule</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Sidebar = () => {
+            const { user, viewMode, currentSection, setCurrentSection, logout, toggleViewMode } = useApp();
+            const menuItems = [
+                { id: 'dashboard', icon: 'th-large', label: 'Tableau de bord', adminOnly: false },
+                { id: 'qualiopi', icon: 'clipboard-check', label: 'Dossier Qualiopi', badge: '7', adminOnly: true },
+                { id: 'bpf', icon: 'file-invoice', label: 'BPF', adminOnly: true },
+                { id: 'habilitations', icon: 'award', label: 'Habilitations', adminOnly: false },
+                { id: 'formations', icon: 'book-open', label: 'Formations', adminOnly: false },
+                { id: 'stagiaires', icon: 'users', label: 'Stagiaires', adminOnly: true },
+                { id: 'planification', icon: 'calendar-alt', label: 'Planning – Dates des formations', adminOnly: false },
+                { id: 'documents', icon: 'folder-open', label: 'Documents', adminOnly: false },
+                { id: 'certificats', icon: 'certificate', label: 'Générer certificat', adminOnly: true },
+                { id: 'statistiques', icon: 'chart-bar', label: 'Statistiques', adminOnly: false },
+                { id: 'parametres', icon: 'cog', label: 'Paramètres', adminOnly: false }
+            ];
+            const filteredItems = menuItems.filter(item => !item.adminOnly || viewMode === 'admin');
+
+            return (
+                <aside className="sidebar w-72 flex flex-col text-white h-screen">
+                    <div className="p-5 border-b border-slate-700 cursor-pointer hover:opacity-90" onClick={() => setCurrentSection('dashboard')}>
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
+                                <i className="fas fa-graduation-cap text-xl"></i>
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-lg">BIM-FCS</h1>
+                                <p className="text-xs text-slate-400">Formation Conseils Sécurité</p>
+                            </div>
+                        </div>
+                    </div>
+                    <nav className="flex-1 p-4 overflow-y-auto">
+                        <div className="space-y-1">
+                            {filteredItems.map(item => (
+                                <a key={item.id} href="#" onClick={(e) => { e.preventDefault(); setCurrentSection(item.id); }}
+                                   className={`menu-item flex items-center gap-3 px-4 py-3 rounded-lg text-sm ${currentSection === item.id ? 'active' : ''}`}>
+                                    <i className={`fas fa-${item.icon} w-5`}></i>
+                                    <span className="flex-1">{item.label}</span>
+                                    {item.badge && <span className="bg-slate-600 text-xs px-2 py-0.5 rounded-full">{item.badge}</span>}
+                                </a>
+                            ))}
+                        </div>
+                    </nav>
+                    <div className="p-4 border-t border-slate-700 space-y-3">
+                        {user?.role === 'admin' && (
+                            <button onClick={toggleViewMode} className="w-full px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm flex items-center justify-center gap-2">
+                                <i className="fas fa-exchange-alt"></i>
+                                Mode: {viewMode === 'admin' ? 'Admin' : 'Utilisateur'}
+                            </button>
+                        )}
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                                <i className="fas fa-user"></i>
+                            </div>
+                            <div className="flex-1">
+                                <p className="text-sm font-medium">{user?.name}</p>
+                                <p className="text-xs text-slate-400">{viewMode === 'admin' ? 'Administrateur' : 'Utilisateur'}</p>
+                            </div>
+                            <button onClick={logout} className="text-slate-400 hover:text-white">
+                                <i className="fas fa-sign-out-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            );
+        };
+
+        const Header = () => {
+            const { currentSection, data } = useApp();
+            const titles = {
+                dashboard: ['Tableau de bord', 'Vue d\'ensemble'],
+                qualiopi: ['Dossier Qualiopi', '7 critères de qualité'],
+                bpf: ['BPF', 'Bilan Pédagogique et Financier'],
+                habilitations: ['Habilitations', 'Certifications et agréments'],
+                formations: ['Formations', 'Catalogue'],
+                stagiaires: ['Stagiaires', 'Gestion des candidats'],
+                planification: ['Planning – Dates des formations', 'Calendrier des sessions'],
+                documents: ['Documents', 'Gestion documentaire'],
+                certificats: ['Générer certificat', 'Attestations et certifications'],
+                statistiques: ['Statistiques', 'Rapports et analyses'],
+                parametres: ['Paramètres', 'Configuration et alertes']
+            };
+
+            return (
+                <header className="bg-white border-b border-gray-200 px-8 py-4 flex items-center justify-between sticky top-0 z-10">
+                    <div>
+                        <h2 className="text-xl font-semibold text-gray-800">{titles[currentSection]?.[0]}</h2>
+                        <p className="text-sm text-gray-500">{titles[currentSection]?.[1]}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <button className="relative p-2 text-gray-500 hover:text-gray-700">
+                            <i className="fas fa-bell text-lg"></i>
+                            {data.alertes.filter(a => a.active).length > 0 && (
+                                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                            )}
+                        </button>
+                        <button className="btn btn-primary">
+                            <i className="fas fa-user"></i>
+                            Rapport
+                        </button>
+                    </div>
+                </header>
+            );
+        };
+
+        const AccessDenied = () => (
+            <div className="fade-in">
+                <div className="bg-red-50 border border-red-200 rounded-xl p-8 text-center">
+                    <i className="fas fa-lock text-red-600 text-5xl mb-4"></i>
+                    <h3 className="text-xl font-semibold text-red-800 mb-2">Accès restreint</h3>
+                    <p className="text-red-600">Cette section est réservée aux administrateurs.</p>
+                </div>
+            </div>
+        );
+
+        // ==================== DASHBOARD ====================
+        const Dashboard = () => {
+            const { data, setCurrentSection, viewMode } = useApp();
+            const conformes = data.qualiopiCriteria.filter(c => c.statut === "CONFORME").length;
+            const pourcentage = Math.round((conformes / data.qualiopiCriteria.length) * 100);
+
+            return (
+                <div className="fade-in space-y-6">
+                    <div className="grid grid-cols-4 gap-6">
+                        <div className="stat-card card" onClick={() => setCurrentSection('formations')}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i className="fas fa-book text-blue-600 text-xl"></i>
+                                </div>
+                                <span className="text-green-500 text-sm font-medium">+12%</span>
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-800">{data.formations.length}</h3>
+                            <p className="text-gray-500 text-sm">Formations actives</p>
+                        </div>
+
+                        <div className="stat-card card" onClick={viewMode === 'admin' ? () => setCurrentSection('stagiaires') : null}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i className="fas fa-users text-green-600 text-xl"></i>
+                                </div>
+                                <span className="text-green-500 text-sm font-medium">+8%</span>
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-800">{viewMode === 'admin' ? data.stagiaires.length : 0}</h3>
+                            <p className="text-gray-500 text-sm">Stagiaires inscrits</p>
+                        </div>
+
+                        {viewMode === 'admin' && (
+                            <div className="stat-card card" onClick={() => setCurrentSection('qualiopi')}>
+                                <div className="flex items-center justify-between mb-4">
+                                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                        <i className="fas fa-clipboard-check text-purple-600 text-xl"></i>
+                                    </div>
+                                    <span className="text-yellow-500 text-sm font-medium">{conformes}/7</span>
+                                </div>
+                                <h3 className="text-2xl font-bold text-gray-800">{pourcentage}%</h3>
+                                <p className="text-gray-500 text-sm">Conformité Qualiopi</p>
+                            </div>
+                        )}
+
+                        <div className="stat-card card" onClick={() => setCurrentSection('habilitations')}>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                    <i className="fas fa-award text-orange-600 text-xl"></i>
+                                </div>
+                                <span className="text-green-500 text-sm font-medium">Actif</span>
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-800">{data.habilitations.filter(h => h.statut === 'Actif').length}</h3>
+                            <p className="text-gray-500 text-sm">Habilitations</p>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-6">
+                        {viewMode === 'admin' && (
+                            <>
+                                <div className="card">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="font-semibold text-gray-800">Conformité Qualiopi</h3>
+                                        <button onClick={() => setCurrentSection('qualiopi')} className="text-blue-600 text-sm hover:underline">Voir</button>
+                                    </div>
+                                    <div className="mb-4">
+                                        <div className="flex justify-between text-sm mb-2">
+                                            <span className="text-gray-600">Progression</span>
+                                            <span className="font-medium">{conformes}/{data.qualiopiCriteria.length} critères</span>
+                                        </div>
+                                        <div className="w-full bg-gray-200 rounded-full h-2">
+                                            <div className="h-2 bg-gradient-to-r from-blue-500 to-teal-400 rounded-full" style={{width: `${pourcentage}%`}}></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="card">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <h3 className="font-semibold text-gray-800">BPF 2024</h3>
+                                        <button onClick={() => setCurrentSection('bpf')} className="text-blue-600 text-sm hover:underline">Accéder</button>
+                                    </div>
+                                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                        <div className="flex items-center gap-2">
+                                            <i className="fas fa-clock text-yellow-600"></i>
+                                            <span className="text-sm text-yellow-800">Date limite : 30 avril 2025</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+
+                        <div className="card">
+                            <div className="flex items-center justify-between mb-4">
+                                <h3 className="font-semibold text-gray-800">Alertes</h3>
+                                <button onClick={() => setCurrentSection('parametres')} className="text-blue-600 text-sm hover:underline">Configuration</button>
+                            </div>
+                            <div className="space-y-2">
+                                {data.alertes.filter(a => a.active).slice(0, 2).map(a => (
+                                    <div key={a.id} className="flex items-center gap-2 text-sm text-yellow-700">
+                                        <i className="fas fa-exclamation-circle"></i>
+                                        <span>{a.titre}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==================== QUALIOPI (MODULE 1) ====================
+        const Qualiopi = () => {
+            const { data, viewMode, showToast, addDocument } = useApp();
+            const [expandedCriterion, setExpandedCriterion] = useState(null);
+            const [showDocModal, setShowDocModal] = useState(false);
+            const [selectedIndicators, setSelectedIndicators] = useState([]);
+            const [docFormData, setDocFormData] = useState({ nom: '', type: 'Programme', categorie: 'Pédagogie', taille: '', format: 'pdf' });
+            const fileInputRef = useRef(null);
+
+            const conformes = data.qualiopiCriteria.filter(c => c.statut === "CONFORME").length;
+            const pourcentage = Math.round((conformes / data.qualiopiCriteria.length) * 100);
+
+            const handleOpenDocModal = (indicators) => {
+                setSelectedIndicators(indicators || []);
+                setShowDocModal(true);
+            };
+
+            const handleIndicatorToggle = (indicatorId) => {
+                setSelectedIndicators(prev => 
+                    prev.includes(indicatorId) ? prev.filter(id => id !== indicatorId) : [...prev, indicatorId]
+                );
+            };
+
+            const handleUploadFile = () => {
+                fileInputRef.current?.click();
+            };
+
+            const handleFileChange = (e) => {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                    const file = files[0];
+                    const newDoc = {
+                        ...docFormData,
+                        nom: file.name,
+                        taille: `${(file.size / 1024 / 1024).toFixed(2)} Mo`,
+                        date: new Date().toLocaleDateString('fr-FR'),
+                        formation: null,
+                        qualiopiIndicators: selectedIndicators
+                    };
+                    addDocument(newDoc);
+                    setShowDocModal(false);
+                    setDocFormData({ nom: '', type: 'Programme', categorie: 'Pédagogie', taille: '', format: 'pdf' });
+                    setSelectedIndicators([]);
+                }
+            };
+
+            return (
+                <div className="fade-in space-y-6">
+                    <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.html" onChange={handleFileChange} />
+
+                    <div className="card">
+                        <div className="flex items-center justify-between mb-4">
+                            <div>
+                                <h4 className="font-semibold text-gray-800">Progression globale</h4>
+                                <p className="text-sm text-gray-500">{conformes} sur {data.qualiopiCriteria.length} critères conformes</p>
+                            </div>
+                            <div className="text-3xl font-bold text-blue-600">{pourcentage}%</div>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-3">
+                            <div className="h-3 bg-gradient-to-r from-blue-500 to-teal-400 rounded-full transition-all duration-500" style={{width: `${pourcentage}%`}}></div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4">
+                        {data.qualiopiCriteria.map(criterion => (
+                            <div key={criterion.num} className="criterion-card bg-white">
+                                <div className="p-6 cursor-pointer hover:bg-gray-50" onClick={() => setExpandedCriterion(expandedCriterion === criterion.num ? null : criterion.num)}>
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-4 flex-1">
+                                            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center font-bold text-blue-600">
+                                                {criterion.num}
+                                            </div>
+                                            <div className="flex-1">
+                                                <h4 className="font-semibold text-gray-800">{criterion.titre}</h4>
+                                                <p className="text-sm text-gray-500">{criterion.description}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <span className={`badge ${criterion.statut === 'CONFORME' ? 'badge-green' : 'badge-yellow'}`}>
+                                                {criterion.statut}
+                                            </span>
+                                            <i className={`fas fa-chevron-${expandedCriterion === criterion.num ? 'up' : 'down'} text-gray-400`}></i>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {expandedCriterion === criterion.num && (
+                                    <div className="px-6 pb-6 border-t border-gray-100">
+                                        <div className="mt-4 space-y-3">
+                                            {criterion.indicators.map(indicator => {
+                                                const indicatorDocs = data.documents.filter(doc => doc.qualiopiIndicators?.includes(indicator.id));
+                                                return (
+                                                    <div key={indicator.id} className="p-4 bg-gray-50 rounded-lg">
+                                                        <div className="flex items-start gap-3">
+                                                            <i className="fas fa-check-circle text-green-500 mt-0.5"></i>
+                                                            <div className="flex-1">
+                                                                <p className="text-sm text-gray-800 mb-2">{indicator.text}</p>
+                                                                {indicatorDocs.length > 0 && (
+                                                                    <div className="mb-2 space-y-1">
+                                                                        {indicatorDocs.map(doc => (
+                                                                            <div key={doc.id} className="text-xs text-blue-600 flex items-center gap-2">
+                                                                                <i className="fas fa-file-pdf"></i>
+                                                                                <span>{doc.nom}</span>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                                {viewMode === 'admin' && (
+                                                                    <button onClick={(e) => { e.stopPropagation(); handleOpenDocModal([indicator.id]); }}
+                                                                            className="text-xs text-blue-600 hover:underline">
+                                                                        <i className="fas fa-paperclip mr-1"></i>
+                                                                        Joindre un document
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        {viewMode === 'admin' && (
+                                            <button onClick={(e) => { e.stopPropagation(); handleOpenDocModal(criterion.indicators.map(i => i.id)); }}
+                                                    className="mt-4 w-full py-2 text-sm text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50">
+                                                <i className="fas fa-plus mr-2"></i>
+                                                Ajouter un document pour tous les indicateurs
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {showDocModal && (
+                        <Modal title="Ajouter un document Qualiopi" onClose={() => setShowDocModal(false)} size="max-w-3xl">
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-2">Indicateurs associés *</label>
+                                    <div className="max-h-40 overflow-y-auto border border-gray-200 rounded-lg p-3 space-y-2">
+                                        {data.qualiopiCriteria.flatMap(c => c.indicators).map(indicator => (
+                                            <label key={indicator.id} className="flex items-start gap-2 cursor-pointer hover:bg-gray-50 p-2 rounded">
+                                                <input type="checkbox" checked={selectedIndicators.includes(indicator.id)}
+                                                       onChange={() => handleIndicatorToggle(indicator.id)} className="mt-1" />
+                                                <span className="text-sm text-gray-700">{indicator.id}: {indicator.text}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <p className="text-xs text-gray-500 mt-1">{selectedIndicators.length} indicateur(s) sélectionné(s)</p>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Type *</label>
+                                        <select className="input-field" value={docFormData.type} onChange={(e) => setDocFormData({...docFormData, type: e.target.value})}>
+                                            <option value="Programme">Programme</option>
+                                            <option value="Procédure">Procédure</option>
+                                            <option value="Registre">Registre</option>
+                                            <option value="Attestation">Attestation</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Format *</label>
+                                        <select className="input-field" value={docFormData.format} onChange={(e) => setDocFormData({...docFormData, format: e.target.value})}>
+                                            <option value="pdf">PDF</option>
+                                            <option value="docx">Word</option>
+                                            <option value="xlsx">Excel</option>
+                                            <option value="html">HTML</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="upload-zone" onClick={handleUploadFile}>
+                                    <i className="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                                    <p className="text-gray-600 font-medium">Cliquez pour uploader votre fichier</p>
+                                    <p className="text-xs text-gray-400 mt-2">PDF, Word, Excel, HTML</p>
+                                </div>
+
+                                <div className="flex gap-3 pt-4">
+                                    <button onClick={() => setShowDocModal(false)} className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Annuler
+                                    </button>
+                                    <button onClick={handleUploadFile} className="flex-1 btn btn-primary justify-center" disabled={selectedIndicators.length === 0}>
+                                        <i className="fas fa-upload"></i>
+                                        Uploader le fichier
+                                    </button>
+                                </div>
+                            </div>
+                        </Modal>
+                    )}
+                </div>
+            );
+        };
+
+        // ==================== DOCUMENTS (MODULE 2) ====================
+        const Documents = () => {
+            const { data, viewMode, showToast, addDocument, deleteDocument } = useApp();
+            const [selectedCategory, setSelectedCategory] = useState('all');
+            const [selectedFormation, setSelectedFormation] = useState('all');
+            const [searchTerm, setSearchTerm] = useState('');
+            const fileInputRef = useRef(null);
+
+            const categories = ['Tous', 'Pédagogie', 'Modèles', 'Administratif', 'Évaluations'];
+
+            const filteredDocuments = data.documents.filter(d => {
+                const matchesSearch = d.nom.toLowerCase().includes(searchTerm.toLowerCase());
+                const matchesCategory = selectedCategory === 'all' || d.categorie === selectedCategory;
+                const matchesFormation = selectedFormation === 'all' || d.formation === selectedFormation || (selectedFormation === 'none' && !d.formation);
+                
+                // En mode user, uniquement Pédagogie
+                if (viewMode === 'user' && d.categorie !== 'Pédagogie') return false;
+                
+                return matchesSearch && matchesCategory && matchesFormation;
+            });
+
+            const categoryCounts = {
+                'Pédagogie': data.documents.filter(d => d.categorie === 'Pédagogie').length,
+                'Modèles': data.documents.filter(d => d.categorie === 'Modèles').length,
+                'Administratif': data.documents.filter(d => d.categorie === 'Administratif').length,
+                'Évaluations': data.documents.filter(d => d.categorie === 'Évaluations').length
+            };
+
+            const handleUpload = () => {
+                fileInputRef.current?.click();
+            };
+
+            const handleFileChange = (e) => {
+                const files = e.target.files;
+                if (files && files.length > 0) {
+                    const file = files[0];
+                    const newDoc = {
+                        nom: file.name,
+                        type: 'Document',
+                        categorie: selectedCategory === 'all' ? 'Pédagogie' : selectedCategory,
+                        taille: `${(file.size / 1024 / 1024).toFixed(2)} Mo`,
+                        format: file.name.split('.').pop(),
+                        date: new Date().toLocaleDateString('fr-FR'),
+                        formation: selectedFormation !== 'all' && selectedFormation !== 'none' ? selectedFormation : null,
+                        tags: [],
+                        qualiopiIndicators: []
+                    };
+                    addDocument(newDoc);
+                }
+            };
+
+            const getIconForFormat = (format) => {
+                const icons = {
+                    pdf: 'fa-file-pdf text-red-600',
+                    docx: 'fa-file-word text-blue-600',
+                    xlsx: 'fa-file-excel text-green-600',
+                    html: 'fa-file-code text-orange-600'
+                };
+                return icons[format] || 'fa-file text-gray-600';
+            };
+
+            return (
+                <div className="fade-in space-y-6">
+                    <input ref={fileInputRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.html" onChange={handleFileChange} />
+
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h3 className="text-lg font-semibold text-gray-800">Base documentaire</h3>
+                            <p className="text-sm text-gray-500">{filteredDocuments.length} documents disponibles</p>
+                        </div>
+                        <div className="flex gap-3">
+                            <input type="text" placeholder="Rechercher..." className="input-field w-64"
+                                   value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                            <select className="input-field" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                                {categories.map(cat => <option key={cat} value={cat === 'Tous' ? 'all' : cat}>{cat}</option>)}
+                            </select>
+                            {viewMode === 'admin' && (
+                                <>
+                                    <select className="input-field" value={selectedFormation} onChange={(e) => setSelectedFormation(e.target.value)}>
+                                        <option value="all">Toutes formations</option>
+                                        <option value="none">Documents généraux</option>
+                                        <optgroup label="Formations">
+                                            {data.formations.map(f => <option key={f.id} value={f.id}>{f.nom}</option>)}
+                                        </optgroup>
+                                    </select>
+                                    <button onClick={handleUpload} className="btn btn-primary whitespace-nowrap">
+                                        <i className="fas fa-upload"></i>
+                                        Importer
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    {viewMode === 'admin' && (
+                        <>
+                            <div className="grid grid-cols-4 gap-6">
+                                {Object.entries(categoryCounts).map(([cat, count]) => (
+                                    <div key={cat} className="card text-center">
+                                        <div className="text-2xl font-bold text-gray-800">{count}</div>
+                                        <div className="text-sm text-gray-600">{cat}</div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="upload-zone" onClick={handleUpload}>
+                                <i className="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                                <p className="text-gray-600 font-medium">Glissez-déposez vos fichiers ici</p>
+                                <p className="text-sm text-gray-500">ou cliquez pour parcourir</p>
+                                <p className="text-xs text-gray-400 mt-2">Formats: PDF, Word, Excel, HTML</p>
+                            </div>
+                        </>
+                    )}
+
+                    {filteredDocuments.length === 0 ? (
+                        <div className="text-center py-12 bg-gray-50 rounded-xl">
+                            <i className="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+                            <p className="text-gray-600">Aucun document disponible</p>
+                            {viewMode === 'admin' && (
+                                <button onClick={handleUpload} className="btn btn-primary mt-4">
+                                    Ajouter le premier document
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-3 gap-6">
+                            {filteredDocuments.map(doc => {
+                                const formation = data.formations.find(f => f.id === doc.formation);
+                                return (
+                                    <div key={doc.id} className="card hover:shadow-md transition-shadow">
+                                        <div className="flex items-start justify-between mb-4">
+                                            <i className={`fas ${getIconForFormat(doc.format)} text-3xl`}></i>
+                                            {viewMode === 'admin' && (
+                                                <button onClick={() => deleteDocument(doc.id)} className="text-gray-400 hover:text-red-600">
+                                                    <i className="fas fa-trash"></i>
+                                                </button>
+                                            )}
+                                        </div>
+                                        <h4 className="font-semibold text-gray-800 mb-2">{doc.nom}</h4>
+                                        <div className="text-sm text-gray-500 mb-3">{doc.type} • {doc.taille}</div>
+                                        <div className="flex flex-wrap gap-2 mb-4">
+                                            {formation && (
+                                                <span className="badge badge-purple text-xs">{formation.nom}</span>
+                                            )}
+                                            {doc.qualiopiIndicators && doc.qualiopiIndicators.length > 0 && (
+                                                <span className="badge badge-green text-xs">
+                                                    <i className="fas fa-check-circle mr-1"></i>
+                                                    Qualiopi ({doc.qualiopiIndicators.length})
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="text-xs text-gray-400 mb-4">{doc.date}</div>
+                                        <div className="grid grid-cols-3 gap-2">
+                                            <button className="px-2 py-1 text-xs bg-blue-50 text-blue-600 rounded hover:bg-blue-100" title="Voir">
+                                                <i className="fas fa-eye"></i>
+                                            </button>
+                                            <button className="px-2 py-1 text-xs bg-green-50 text-green-600 rounded hover:bg-green-100" title="Télécharger">
+                                                <i className="fas fa-download"></i>
+                                            </button>
+                                            {viewMode === 'admin' && (
+                                                <button className="px-2 py-1 text-xs bg-orange-50 text-orange-600 rounded hover:bg-orange-100" title="Modifier">
+                                                    <i className="fas fa-edit"></i>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ==================== BPF (MODULE 3) ====================
+        const BPF = () => {
+            const { bpfData, setBpfData, showToast } = useApp();
+
+            const handleSave = () => {
+                showToast('BPF enregistré avec succès !');
+            };
+
+            const handleExportPDF = () => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                doc.setFontSize(16);
+                doc.text('BILAN PÉDAGOGIQUE ET FINANCIER', 105, 20, { align: 'center' });
+                doc.setFontSize(12);
+                doc.text('CERFA 10443*17', 105, 28, { align: 'center' });
+                
+                let y = 45;
+                doc.setFontSize(10);
+                doc.text(`Raison sociale: ${bpfData.raisonSociale}`, 20, y);
+                y += 7;
+                doc.text(`SIRET: ${bpfData.siret}`, 20, y);
+                y += 7;
+                doc.text(`NDA: ${bpfData.nda}`, 20, y);
+                y += 10;
+                doc.text(`Période: ${bpfData.dateDebut} au ${bpfData.dateFin}`, 20, y);
+                
+                doc.save('BPF_2024.pdf');
+                showToast('PDF téléchargé avec succès !');
+            };
+
+            return (
+                <div className="fade-in space-y-6">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h3 className="text-lg font-semibold text-gray-800">Bilan Pédagogique et Financier (BPF)</h3>
+                            <p className="text-sm text-gray-500">CERFA 10443*17 - Déclaration annuelle obligatoire</p>
+                        </div>
+                        <div className="flex gap-3">
+                            <button onClick={handleSave} className="btn btn-success">
+                                <i className="fas fa-save"></i>
+                                Sauvegarder
+                            </button>
+                            <button onClick={handleExportPDF} className="btn btn-primary">
+                                <i className="fas fa-download"></i>
+                                Télécharger le PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="card bg-yellow-50 border border-yellow-200">
+                        <div className="flex items-center gap-3">
+                            <i className="fas fa-info-circle text-yellow-600 text-xl"></i>
+                            <div>
+                                <p className="font-semibold text-yellow-800">BPF Année 2024 - CERFA 10443*17</p>
+                                <p className="text-sm text-yellow-700">Période : 01/01/2024 - 31/12/2024 | Date limite : 31 mai 2025</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="space-y-6">
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-blue-600 font-bold text-lg">UN</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Identification de l'organisme</h4>
+                                    <p className="text-sm text-gray-500">À compléter</p>
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Numéro de déclaration d'activité (NDA) *</label>
+                                    <input type="text" className="input-field" placeholder="11 chiffres"
+                                           value={bpfData.nda} onChange={(e) => setBpfData({...bpfData, nda: e.target.value})} />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Raison sociale *</label>
+                                        <input type="text" className="input-field" placeholder="Nom de l'entreprise"
+                                               value={bpfData.raisonSociale} onChange={(e) => setBpfData({...bpfData, raisonSociale: e.target.value})} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">SIRET *</label>
+                                        <input type="text" className="input-field" placeholder="14 chiffres"
+                                               value={bpfData.siret} onChange={(e) => setBpfData({...bpfData, siret: e.target.value})} />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-3 gap-4">
+                                    <div className="col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Adresse *</label>
+                                        <input type="text" className="input-field" placeholder="Numéro et rue"
+                                               value={bpfData.adresse} onChange={(e) => setBpfData({...bpfData, adresse: e.target.value})} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Code postal *</label>
+                                        <input type="text" className="input-field" placeholder="75001"
+                                               value={bpfData.cp} onChange={(e) => setBpfData({...bpfData, cp: e.target.value})} />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Ville *</label>
+                                    <input type="text" className="input-field" placeholder="Ville"
+                                           value={bpfData.ville} onChange={(e) => setBpfData({...bpfData, ville: e.target.value})} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-green-600 font-bold text-lg">B</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Exercice comptable</h4>
+                                    <p className="text-sm text-gray-500">Période de référence</p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Du *</label>
+                                    <input type="date" className="input-field"
+                                           value={bpfData.dateDebut} onChange={(e) => setBpfData({...bpfData, dateDebut: e.target.value})} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Au *</label>
+                                    <input type="date" className="input-field"
+                                           value={bpfData.dateFin} onChange={(e) => setBpfData({...bpfData, dateFin: e.target.value})} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-purple-600 font-bold text-lg">C</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Bilan financier HT - Produits</h4>
+                                    <p className="text-sm text-gray-500">Montants en euros HT</p>
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">1. Chiffre d'affaires formation</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.caFormation} onChange={(e) => setBpfData({...bpfData, caFormation: e.target.value})} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">2. Subventions publiques</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.subventions} onChange={(e) => setBpfData({...bpfData, subventions: e.target.value})} />
+                                </div>
+                                <div className="p-4 bg-purple-50 rounded-lg">
+                                    <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-purple-800">TOTAL PRODUITS (€ HT)</span>
+                                        <span className="text-xl font-bold text-purple-800">
+                                            {(parseFloat(bpfData.caFormation || 0) + parseFloat(bpfData.subventions || 0)).toFixed(2)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-red-600 font-bold text-lg">D</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Bilan financier HT - Charges</h4>
+                                    <p className="text-sm text-gray-500">Montants en euros HT</p>
+                                </div>
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Charges de personnel</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.chargesPersonnel} onChange={(e) => setBpfData({...bpfData, chargesPersonnel: e.target.value})} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Charges externes</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.chargesExternes} onChange={(e) => setBpfData({...bpfData, chargesExternes: e.target.value})} />
+                                </div>
+                                <div className="p-4 bg-red-50 rounded-lg">
+                                    <div className="flex justify-between items-center">
+                                        <span className="font-semibold text-red-800">TOTAL CHARGES (€ HT)</span>
+                                        <span className="text-xl font-bold text-red-800">
+                                            {(parseFloat(bpfData.chargesPersonnel || 0) + parseFloat(bpfData.chargesExternes || 0)).toFixed(2)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-orange-600 font-bold text-lg">E</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Personnes dispensant des heures</h4>
+                                    <p className="text-sm text-gray-500">Moyens humains</p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de formateurs</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.nbFormateurs} onChange={(e) => setBpfData({...bpfData, nbFormateurs: e.target.value})} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Heures de formation dispensées</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.heuresFormation} onChange={(e) => setBpfData({...bpfData, heuresFormation: e.target.value})} />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-teal-100 rounded-lg flex items-center justify-center">
+                                    <span className="text-teal-600 font-bold text-lg">F</span>
+                                </div>
+                                <div>
+                                    <h4 className="font-semibold text-gray-800">Bilan pédagogique - Stagiaires</h4>
+                                    <p className="text-sm text-gray-500">Formation dispensée directement</p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de stagiaires formés *</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.nbStagiaires} onChange={(e) => setBpfData({...bpfData, nbStagiaires: e.target.value})} />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nombre total d'heures-stagiaires *</label>
+                                    <input type="number" className="input-field" placeholder="0"
+                                           value={bpfData.heuresStagiaires} onChange={(e) => setBpfData({...bpfData, heuresStagiaires: e.target.value})} />
+                                    <p className="text-xs text-gray-500 mt-1">Somme des heures suivies par chaque stagiaire</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="card bg-blue-50 border border-blue-200">
+                            <h4 className="font-semibold text-blue-800 mb-2">Progression du BPF</h4>
+                            <div className="w-full bg-blue-200 rounded-full h-2">
+                                <div className="h-2 bg-blue-600 rounded-full" style={{width: '0%'}}></div>
+                            </div>
+                            <p className="text-sm text-blue-700 mt-2">0% - Complétez les sections pour progresser</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // ==================== CERTIFICATS (MODULE 4) ====================
+        const Certificats = () => {
+            const { data, showToast } = useApp();
+            const [step, setStep] = useState(1);
+            const [selectedSession, setSelectedSession] = useState(null);
+            const [selectedFormation, setSelectedFormation] = useState(null);
+            const [sessionStagiaires, setSessionStagiaires] = useState([]);
+            const [certificatData, setCertificatData] = useState({
+                date: new Date().toISOString().split('T')[0],
+                certifierFirstName: '',
+                certifierLastName: '',
+                competencies: []
+            });
+
+            const handleSessionSelect = (sessionId) => {
+                const session = data.sessions.find(s => s.id === parseInt(sessionId));
+                if (!session) return;
+                
+                setSelectedSession(session);
+                const formation = data.formations.find(f => f.id === session.formation);
+                setSelectedFormation(formation);
+                
+                const stagList = data.stagiaires.filter(s => s.session === sessionId || s.formation === session.formation).map(s => ({
+                    ...s,
+                    statut: 'Réussite'
+                }));
+                setSessionStagiaires(stagList);
+                setStep(2);
+            };
+
+            const handleStagiaireStatusChange = (stagiaireId, newStatus) => {
+                setSessionStagiaires(sessionStagiaires.map(s => 
+                    s.id === stagiaireId ? { ...s, statut: newStatus } : s
+                ));
+            };
+
+            const generateCertificat = (stagiaire) => {
+                if (!selectedSession || !selectedFormation) return;
+
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+
+                doc.setFontSize(18);
+                doc.setTextColor(0, 100, 200);
+                doc.text('BIM-FCS', 105, 20, { align: 'center' });
+                
+                doc.setFontSize(12);
+                doc.setTextColor(0, 0, 0);
+                doc.text('Formation Conseils Sécurité', 105, 28, { align: 'center' });
+                
+                doc.setFontSize(16);
+                doc.setTextColor(0, 80, 160);
+                const titre = stagiaire.statut === 'Réussite' ? 'CERTIFICAT DE RÉUSSITE' : 'ATTESTATION DE PARTICIPATION';
+                doc.text(titre, 105, 50, { align: 'center' });
+                
+                doc.setFontSize(11);
+                doc.setTextColor(0, 0, 0);
+                
+                const message = stagiaire.statut === 'Réussite' 
+                    ? `Nous, soussignés BIM-FCS, certifions que ${stagiaire.prenom} ${stagiaire.nom} a suivi avec succès la formation "${selectedFormation.nom}" du ${selectedSession.dateDebut} au ${selectedSession.dateFin}, et a satisfait aux évaluations et examens requis le ${certificatData.date}.`
+                    : `Nous, soussignés BIM-FCS, attestons que ${stagiaire.prenom} ${stagiaire.nom} a participé à la formation "${selectedFormation.nom}" du ${selectedSession.dateDebut} au ${selectedSession.dateFin}. Le candidat n'a pas satisfait aux évaluations finales.`;
+
+                const splitMessage = doc.splitTextToSize(message, 170);
+                doc.text(splitMessage, 20, 70);
+                
+                let yPos = 110;
+                if (certificatData.competencies.length > 0 && stagiaire.statut === 'Réussite') {
+                    doc.text('Compétences certifiées :', 20, yPos);
+                    yPos += 8;
+                    certificatData.competencies.forEach((comp) => {
+                        doc.text(`• ${comp}`, 25, yPos);
+                        yPos += 7;
+                    });
+                    yPos += 5;
+                }
+                
+                doc.text(`Certifié par : ${certificatData.certifierFirstName} ${certificatData.certifierLastName}`, 20, yPos);
+                doc.text(`Date de certification : ${certificatData.date}`, 20, yPos + 8);
+                
+                doc.setFontSize(9);
+                doc.setTextColor(100, 100, 100);
+                doc.text('Document officiel - BIM-FCS - Formation Conseils Sécurité', 105, 280, { align: 'center' });
+                
+                doc.save(`Certificat_${stagiaire.nom}_${stagiaire.prenom}.pdf`);
+                showToast(`Certificat généré pour ${stagiaire.prenom} ${stagiaire.nom}`);
+            };
+
+            const generateAllCertificats = () => {
+                const reussites = sessionStagiaires.filter(s => s.statut === 'Réussite');
+                reussites.forEach(stagiaire => generateCertificat(stagiaire));
+                showToast(`${reussites.length} certificat(s) généré(s) !`);
+            };
+
+            return (
+                <div className="fade-in space-y-6">
+                    {step === 1 && (
+                        <div className="card">
+                            <h4 className="font-semibold text-gray-800 mb-4">Étape 1 : Sélectionner la session</h4>
+                            <div className="space-y-3">
+                                {data.sessions.map(session => {
+                                    const formation = data.formations.find(f => f.id === session.formation);
+                                    return (
+                                        <button key={session.id} onClick={() => handleSessionSelect(session.id)}
+                                                className="w-full text-left p-4 border border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors">
+                                            <div className="flex items-center justify-between">
+                                                <div>
+                                                    <p className="font-semibold text-gray-800">{formation?.nom}</p>
+                                                    <p className="text-sm text-gray-600">
+                                                        Session {session.id} • {session.dateDebut} au {session.dateFin}
+                                                    </p>
+                                                    <p className="text-sm text-gray-500">{session.lieu} • {session.formateur}</p>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-sm font-medium text-gray-700">{session.inscrits} inscrits</p>
+                                                    <span className={`badge ${session.statut === 'Planifiée' ? 'badge-blue' : session.statut === 'Complète' ? 'badge-red' : 'badge-green'}`}>
+                                                        {session.statut}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 2 && (
+                        <div className="space-y-6">
+                            <div className="card">
+                                <div className="flex items-center justify-between">
+                                    <div>
+                                        <h4 className="font-semibold text-gray-800">Session : {selectedFormation?.nom}</h4>
+                                        <p className="text-sm text-gray-600">{selectedSession?.dateDebut} au {selectedSession?.dateFin}</p>
+                                    </div>
+                                    <button onClick={() => setStep(1)} className="text-blue-600 hover:underline text-sm">
+                                        Changer de session
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="card">
+                                <h4 className="font-semibold text-gray-800 mb-4">Étape 2 : Statut des stagiaires</h4>
+                                <div className="space-y-3">
+                                    {sessionStagiaires.map(stagiaire => (
+                                        <div key={stagiaire.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                                            <div>
+                                                <p className="font-medium text-gray-800">{stagiaire.prenom} {stagiaire.nom}</p>
+                                                <p className="text-sm text-gray-600">{stagiaire.email}</p>
+                                            </div>
+                                            <select className="input-field w-40" value={stagiaire.statut}
+                                                    onChange={(e) => handleStagiaireStatusChange(stagiaire.id, e.target.value)}>
+                                                <option value="Réussite">Réussite</option>
+                                                <option value="Échec">Échec</option>
+                                            </select>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button onClick={() => setStep(3)} className="btn btn-primary w-full justify-center mt-6">
+                                    Continuer
+                                    <i className="fas fa-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 3 && (
+                        <div className="space-y-6">
+                            <div className="card">
+                                <h4 className="font-semibold text-gray-800 mb-4">Étape 3 : Informations du certificat</h4>
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">Date de certification *</label>
+                                        <input type="date" className="input-field" value={certificatData.date}
+                                               onChange={(e) => setCertificatData({...certificatData, date: e.target.value})} />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Compétences certifiées (séparées par des virgules)
+                                        </label>
+                                        <textarea className="input-field" rows="3" placeholder="Ex: Manipulation extincteur, Évacuation, SSI..."
+                                                  onChange={(e) => setCertificatData({...certificatData, competencies: e.target.value.split(',').map(c => c.trim()).filter(c => c)})}></textarea>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Prénom du certificateur *</label>
+                                            <input type="text" className="input-field" value={certificatData.certifierFirstName}
+                                                   onChange={(e) => setCertificatData({...certificatData, certifierFirstName: e.target.value})} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Nom du certificateur *</label>
+                                            <input type="text" className="input-field" value={certificatData.certifierLastName}
+                                                   onChange={(e) => setCertificatData({...certificatData, certifierLastName: e.target.value})} />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="card">
+                                <h4 className="font-semibold text-gray-800 mb-4">Récapitulatif</h4>
+                                <div className="space-y-3">
+                                    <div className="p-3 bg-green-50 rounded-lg">
+                                        <p className="text-sm text-green-800">
+                                            <i className="fas fa-check-circle mr-2"></i>
+                                            {sessionStagiaires.filter(s => s.statut === 'Réussite').length} stagiaire(s) certifié(s)
+                                        </p>
+                                    </div>
+                                    {sessionStagiaires.filter(s => s.statut === 'Échec').length > 0 && (
+                                        <div className="p-3 bg-red-50 rounded-lg">
+                                            <p className="text-sm text-red-800">
+                                                <i className="fas fa-times-circle mr-2"></i>
+                                                {sessionStagiaires.filter(s => s.statut === 'Échec').length} stagiaire(s) non certifié(s)
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="flex gap-3 mt-6">
+                                    <button onClick={() => setStep(2)} className="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+                                        Retour
+                                    </button>
+                                    <button onClick={generateAllCertificats} className="flex-1 btn btn-success justify-center">
+                                        <i className="fas fa-file-pdf"></i>
+                                        Générer tous les certificats
+                                    </button>
+                                </div>
+
+                                <div className="mt-6 pt-6 border-t border-gray-200">
+                                    <h5 className="text-sm font-medium text-gray-700 mb-3">Ou générer individuellement :</h5>
+                                    <div className="space-y-2">
+                                        {sessionStagiaires.map(stagiaire => (
+                                            <div key={stagiaire.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                                                <div className="flex items-center gap-3">
+                                                    <span className={`badge ${stagiaire.statut === 'Réussite' ? 'badge-green' : 'badge-red'}`}>
+                                                        {stagiaire.statut}
+                                                    </span>
+                                                    <span className="text-sm text-gray-800">{stagiaire.prenom} {stagiaire.nom}</span>
+                                                </div>
+                                                <button onClick={() => generateCertificat(stagiaire)}
+                                                        className="px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700">
+                                                    <i className="fas fa-download mr-1"></i>
+                                                    PDF
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ==================== MAIN CONTENT ROUTER ====================
+        const MainContent = () => {
+            const { currentSection, viewMode } = useApp();
+
+            const restrictedSections = ['qualiopi', 'bpf', 'stagiaires', 'certificats'];
+            if (viewMode === 'user' && restrictedSections.includes(currentSection)) {
+                return <AccessDenied />;
+            }
+
+            switch(currentSection) {
+                case 'dashboard': return <Dashboard />;
+                case 'qualiopi': return <Qualiopi />;
+                case 'bpf': return <BPF />;
+                case 'documents': return <Documents />;
+                case 'certificats': return <Certificats />;
+                default: 
+                    return (
+                        <div className="fade-in text-center py-12">
+                            <div className="card max-w-md mx-auto">
+                                <i className="fas fa-hammer text-blue-600 text-5xl mb-4"></i>
+                                <h3 className="text-xl font-semibold text-gray-800 mb-2">Section en développement</h3>
+                                <p className="text-gray-600">La section "{currentSection}" sera disponible prochainement.</p>
+                            </div>
+                        </div>
+                    );
+            }
+        };
+
+        // ==================== MAIN APP ====================
+        const App = () => {
+            const { user } = useApp();
+            if (!user) return <AuthScreen />;
+
+            return (
+                <div className="flex h-screen overflow-hidden">
+                    <Sidebar />
+                    <main className="flex-1 overflow-y-auto bg-gray-50">
+                        <Header />
+                        <div className="p-8">
+                            <MainContent />
+                        </div>
+                    </main>
+                    <Toast />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<AppProvider><App /></AppProvider>);
+    </script>
+</body>
+</html>
